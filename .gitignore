@@ -1,0 +1,7 @@
+lecture/*.aux
+lecture/*.log
+lecture/*.out
+lecture/*.toc
+lecture/*.fls
+lecture/*.fdb_latexmk
+lecture/build.log

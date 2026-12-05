@@ -1,0 +1,1636 @@
+% !TEX program = lualatex
+\documentclass[a4paper,11pt]{ltjsarticle}
+
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{geometry}
+\geometry{margin=25mm}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black,
+  pdftitle={Smile Dynamics 講義ノート},pdfauthor={}}
+
+% ---------- 定理環境 ----------
+\theoremstyle{definition}
+\newtheorem{definition}{定義}[section]
+\newtheorem{proposition}[definition]{命題}
+\newtheorem{example}[definition]{例}
+\newtheorem{exercise}{演習}[section]
+\theoremstyle{remark}
+\newtheorem{remark}[definition]{注意}
+
+\newtcolorbox{keybox}[1][]{colback=blue!3,colframe=blue!45!black,fonttitle=\bfseries,title=#1}
+\newtcolorbox{intuition}[1][直観]{colback=orange!4,colframe=orange!60!black,fonttitle=\bfseries,title=#1}
+\newtcolorbox{summarybox}[1][まとめ]{colback=green!3,colframe=green!40!black,fonttitle=\bfseries,title=#1}
+
+% ---------- マクロ ----------
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\pd}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\pdd}[2]{\frac{\partial^2 #1}{\partial #2^2}}
+\newcommand{\pdc}[3]{\frac{\partial^2 #1}{\partial #2\,\partial #3}}
+\newcommand{\hs}{\hat\sigma}
+\newcommand{\VS}{\mathrm{VS}}
+\newcommand{\LS}{\mathrm{LS}}
+\newcommand{\ATMF}{\mathrm{ATMF}}
+\newcommand{\ATM}{\mathrm{ATM}}
+\newcommand{\Skew}{\mathrm{Skew}}
+\newcommand{\PnL}{\mathrm{P\&L}}
+
+\title{\textbf{Smile Dynamics 講義ノート}\\[4pt]
+\large Bergomi「Smile Dynamics I」(2004)・「Smile Dynamics II」(2005) を読む}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+本ノートは L.~Bergomi による Risk 誌の2本の論文
+\emph{Smile dynamics}（2004年9月，以下「第I論文」）と
+\emph{Smile dynamics II}（2005年10月，以下「第II論文」）を，
+大学院レベルの講義として再構成したものである．
+第I論文では，Heston モデルに代表される1ファクター確率ボラティリティ・モデルと，
+ジャンプ／Lévy モデルが生み出す\emph{インプライド・ボラティリティの動き}（スマイル・ダイナミクス）を調べ，
+それぞれのモデル・クラスに固有の\emph{構造的制約}を明らかにする．
+第II論文では，その反省に立って，フォワード分散（forward variance）を直接モデル化する
+2ファクター・モデル（今日「Bergomi モデル」と呼ばれるものの原型）を構築し，
+(i) ボラティリティのボラティリティの期間構造，(ii) 短期フォワード・スキュー，
+(iii) スポットとボラティリティの相関，の3つを\emph{独立に}制御できることを示す．
+
+論文では省略されている計算はできるだけ自分の手で追えるように補い，
+各節の終わりに直観的な解説と演習問題を付けた．
+本文中のグラフは論文の図を複製したものではなく，論文中の解析式と論文に記載のパラメータから
+本ノートで改めて描いたものである．
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section*{記号と前提}
+\addcontentsline{toc}{section}{記号と前提}
+%=====================================================================
+\begin{itemize}[leftmargin=2em]
+  \item $S_t$：原資産（株価指数など）の価格．$r$：金利，$q$：レポ・コストと配当利回りをまとめたもの．
+        フォワード価格は $F_T = S_0 e^{(r-q)T}$．
+  \item $\hs(K,T)$ または $\hs_K$：行使価格 $K$，満期 $T$ のインプライド・ボラティリティ（IV）．
+  \item ATM／ATMF：行使価格がスポット（$K=S$）／フォワード（$K=F$）に等しいこと．
+  \item スキュー：$\dfrac{\dd\hs_K}{\dd\ln K}$．株式では通常負である．
+        実務では「95–105\% スキュー」$\hs_{95\%}-\hs_{105\%}$ もよく使い，
+        $\ln(105/95)\approx 0.1$ より
+        \[
+          \hs_{95\%}-\hs_{105\%} \;\approx\; -\frac{1}{10}\,\frac{\dd\hs_K}{\dd\ln K}\bigg|_{F}
+        \]
+        である．例えば 95–105\% スキュー 5\% は $\dd\hs/\dd\ln K = -0.5$ に相当する．
+  \item $V$：瞬間分散（Heston モデル）．$\xi^T_t$：時刻 $t$ で見た，日付 $T$ の瞬間フォワード分散（第II部）．
+  \item 歪度（skewness）$\mathcal S$，尖度（kurtosis）$\kappa$ は対数リターンの分布についてのもの．
+  \item BS は Black--Scholes の略．Vega，Volga（$\partial^2P/\partial\sigma^2$），Vanna（$\partial^2P/\partial S\partial\sigma$）．
+\end{itemize}
+
+\newpage
+%=====================================================================
+\part*{序論：なぜ「スマイルのダイナミクス」なのか}
+\addcontentsline{toc}{part}{序論：なぜ「スマイルのダイナミクス」なのか}
+%=====================================================================
+
+\section{今日のスマイルと明日のスマイル}
+
+\subsection{静的なフィットと動的な性質}
+伝統的にスマイル・モデルは「今日の市場のバニラ・オプション価格（行使価格・満期のすべて）にどれだけよく合うか」
+で評価されてきた．局所ボラティリティ（LV）モデル（Dupire 1994）は，この意味で完璧である：
+任意の（裁定のない）IV 曲面に厳密にフィットする．
+
+今日のスマイルに合わせることには明確な利点がある．エキゾチック・オプションのベガ・リスクを
+バニラでヘッジするとき，モデル価格が\emph{最初の}ヘッジ取引のコストを自動的に含むからである．
+バリア・オプションのようにベガ・ヘッジが安定している商品なら，それでほぼ十分である．
+
+しかし Bergomi が強調するのは，近年のエキゾチック（ナポレオン，リバース・クリケなど）では
+\begin{quote}
+価格は今日のバニラ価格よりも，\emph{将来のインプライド・ボラティリティの動き方}についての仮定に強く依存する
+\end{quote}
+という点である．これらの商品は，原資産や IV が大きく動くたびにベガ・ヘッジを組み直す必要がある．
+将来のヘッジ・コストを正しく価格に織り込むには，モデルが最初から
+\emph{歴史的に観測される IV の動きと整合的な}ダイナミクスを持っていなければならない．
+
+\subsection{ガンマとシータの対応：なぜダイナミクスが価格になるのか}
+この主張を定量的に理解するために，BS の世界でのデルタ・ヘッジの損益（P\&L）を思い出そう．
+オプション価格 $P(t,S)$ を IV $\hs$ で評価し，デルタ・ヘッジしたポートフォリオの
+微小時間 $\delta t$ での P\&L は，2次まで展開して（金利ゼロとして）
+\begin{equation}
+  \PnL \;=\; \frac12\,S^2\pdd{P}{S}\left[\left(\frac{\delta S}{S}\right)^2 - \hs^2\,\delta t\right].
+  \label{eq:gamma-theta}
+\end{equation}
+これは「ガンマ（$\partial^2P/\partial S^2$）から生じる損益を，シータ（時間価値の減少）が
+ちょうど打ち消すように価格が設定されている」ことを表す．実現分散が $\hs^2$ に等しければ平均的に損益ゼロである．
+
+ここで IV 自体も動くと考えると，価格 $P(t,S,\hs)$ のテイラー展開には新たな2次の項が現れる：
+\begin{equation}
+  \PnL \;=\; \underbrace{\frac12 S^2\pdd{P}{S}\left[\frac{\delta S^2}{S^2}-\hs^2\delta t\right]}_{\text{ガンマ}}
+  \;+\;\underbrace{\frac12\pdd{P}{\hs}\left[\delta\hs^2 - (\cdots)\delta t\right]}_{\text{ボルガ}}
+  \;+\;\underbrace{\pdc{P}{S}{\hs}\left[\delta S\,\delta\hs - (\cdots)\delta t\right]}_{\text{バンナ}} .
+  \label{eq:cross-gammas}
+\end{equation}
+BS モデルでは $(\cdots)=0$，つまり\emph{ボルガとバンナに対応するシータが存在しない}．
+したがって $\partial^2P/\partial\hs^2$ や $\partial^2P/\partial S\partial\hs$ が大きい商品では，
+BS 価格は IV の分散（vol of vol）や，スポットと IV の共分散（spot/vol 相関）のコストを織り込んでいない．
+良いモデルとは，これらの「クロス・ガンマ」に見合うシータを，\emph{実際に観測される}
+$\delta\hs^2$ や $\delta S\,\delta\hs$ の大きさで与えるモデルである．
+
+\begin{keybox}[Bergomi のメッセージ]
+クロス・ガンマが大きいエキゾチックでは，「今日のスマイルを厳密に再現できるか」よりも，
+「IV のダイナミクス（vol of vol とスポット／ボラティリティ相関）を正しく織り込んでいるか」の方が
+はるかに重要である．
+\end{keybox}
+
+\subsection{例：6年物ナポレオン}
+第I論文の冒頭の例を見よう．顧客は100を投資し，最初の2年は6\%のクーポンを受け取る．
+3年目から6年目の各年末には
+\[
+  \text{クーポン} = \max\Bigl(0,\; 8\% + \min_{i=1,\dots,12} r_i\Bigr)
+\]
+を受け取る．$r_i$ はその年の Euro Stoxx 50 の12個の月次リターンである．満期には元本100も戻る．
+後半4回のクーポンは，当初の価値が非常に小さくなるよう設計されており，その分で前半の「大きな」固定クーポン
+（と販売手数料）を賄っている．以下では固定クーポンは取り除いて考える．
+
+\begin{itemize}
+  \item \textbf{ボラティリティの関数としての価値}：BS で評価した後半4クーポンの初期価値は，ボラティリティの
+  \emph{減少}関数であり凸である（論文 図1左）．
+  ボラティリティが高いと「最悪の月次リターン」が大きく負になり，クーポンがゼロに張り付くからである．
+  つまりナポレオンは実質的に\emph{長期（1年）フォワード・ボラティリティのプット}である．
+  凸性 $\partial^2P/\partial\hs^2>0$ があるのに，BS 価格にはそれに対応する時間価値がない．
+  \item \textbf{スポットの関数としてのベガ}：3年目の最初の1か月が過ぎた時点で，その年のクーポンのベガ
+  （$\hs=20\%$）をスポットの関数として見ると，負でスポットの減少関数であり，スポットが低くなるとゼロに近づく
+  （クーポンが無価値になるため）（論文 図1右）．
+  スポットが下がると売り手はベガを買い戻す必要があるが，歴史的にスポットの下落と IV の上昇は同時に起こる
+  （負の相関）ので，売り手は「高く買い戻す」ことになり系統的に損をする．これも BS 価格には入っていない
+  （$\partial^2P/\partial S\partial\hs$ に対応するシータがない）．
+\end{itemize}
+したがって BS 価格は，2つのクロス・ガンマの効果と，1か月フォワード・スキューの寄与によって補正されなければならない．
+
+\subsection{本講義の構成}
+IV のダイナミクスを考える方法には，大きく分けて2つある．
+\begin{enumerate}
+  \item IV 曲面とスポットの同時過程を\emph{直接}指定する（Schönbucher 1999 など）．
+        しかし将来のスマイルが無裁定であることを保証するのが難しい．
+  \item スポット（および追加の状態変数）の過程を指定し，そこから IV のダイナミクスを\emph{導出}する．
+\end{enumerate}
+第I論文は後者の立場から，代表的なモデル・クラスが生み出す IV のダイナミクスを特徴づける．
+第II論文は，分散スワップ（VS）を独自のダイナミクスを持つヘッジ商品とみなし，
+フォワード分散曲線をモデル化するという，いわば両者の中間の道を取る．
+
+\begin{exercise}
+式~\eqref{eq:gamma-theta} を，$P(t+\delta t,S+\delta S)$ を2次までテイラー展開し，
+BS 方程式 $\partial_tP+\frac12\hs^2S^2\partial_S^2P=0$（$r=q=0$）を用いて導け．
+同様に，$P(t,S,\hs)$ の3変数テイラー展開から式~\eqref{eq:cross-gammas} の構造を確認せよ．
+\end{exercise}
+
+\newpage
+%=====================================================================
+\part{Smile Dynamics I：既存モデルの構造的制約}
+%=====================================================================
+
+\section{不完全市場における価格付けとヘッジ}
+
+\subsection{問題設定：P\&L の分散最小化}
+BS や LV の世界では，唯一のランダムネスはスポットの拡散過程であり，デルタ・ヘッジは複製リスクを
+\emph{最小化するだけでなく完全に消す}．最終 P\&L の分散が有限になるのは，取引が連続時間で行えないからにすぎない．
+これは特殊な状況である．一般には
+\begin{itemize}
+  \item スポットの過程が連続でない（ジャンプ／Lévy モデル），
+  \item スポット以外のランダムネスがある（確率ボラティリティ・モデル），
+\end{itemize}
+のいずれか（あるいは両方）のために，連続取引でも P\&L の分散はゼロにならない．
+このとき価格は一意に決まらず，「どのヘッジ戦略を使い，どの価格を提示するか」は確率制御問題となる．
+
+Bergomi は，\emph{原資産のみで}ヘッジするとし，ヘッジ担当者の割引最終 P\&L の分散を最小化するという基準を採る．
+満期 $T$，ペイオフ $f(S_T)$ のヨーロピアン・オプションを売り，時刻 $t$ に資金ゼロから始めると，
+\begin{equation}
+  \PnL \;=\; -e^{-r(T-t)}f(S_T) \;+\; \int_t^T e^{-r(\tau-t)}\,\Delta(\tau,S,\dots)\,
+  \bigl(\dd S_\tau - (r-q)S_\tau\,\dd\tau\bigr).
+  \label{eq:PnL-def}
+\end{equation}
+第2項は，デルタ $\Delta$ 単位の原資産を保有し，その資金調達コスト（$r-q$）を差し引いたものである．
+$\Delta$ は P\&L の分散を最小にするように決め，オプション価格は
+\[
+  P \;=\; -\E[\PnL]
+\]
+と定義する．
+
+\begin{remark}
+効用関数に基づくアプローチとは違い，残余リスクに対するリスク・プレミアムは価格に加えない．
+理由は2つ：(1) 実務ではオプションは既存のブックに追加されるので，限界的なリスクの変化はブックに依存する．
+(2) 価格付けを線形な操作に保ちたい（ブックの価格は各オプション価格の和）．
+\end{remark}
+
+\subsection{Heston モデルでの導出}
+\paragraph{モデル．}
+Heston (1993) モデルでは，\emph{歴史的}（実測度での）ダイナミクスを
+\begin{equation}
+  \dd S = \mu S\,\dd t + \sqrt{V}\,S\,\dd Z_t,\qquad
+  \dd V = -k(V-V_0)\,\dd t + \sigma\sqrt{V}\,\dd W_t,\qquad \dd\langle W,Z\rangle_t=\rho\,\dd t
+  \label{eq:heston-hist}
+\end{equation}
+とする．$V$ は瞬間分散，$V_0$ はその長期平均，$k$ は平均回帰速度，$\sigma$ は vol of vol，$\rho$ はスポットと
+ボラティリティの相関である．
+
+\paragraph{平均 $m$ と分散 $v$ の方程式．}
+$m(t,S,V)$ と $v(t,S,V)$ を，時刻 $t$ に資金ゼロから始めたときの割引最終 P\&L の期待値と分散とする．
+（論文では $m_\Delta,v_\Delta$ と書いて，まだ決めていない関数 $\Delta(t,S,V)$ への依存を強調している．）
+P\&L を $[t,t+\dd t]$ とそれ以降に分けると
+\[
+  \PnL_t \;=\; \Delta\,\bigl(\dd S-(r-q)S\,\dd t\bigr) \;+\; e^{-r\dd t}\,\PnL_{t+\dd t}.
+\]
+\emph{期待値}を取ると，$\E[\dd S-(r-q)S\dd t]=(\mu-r+q)S\dd t$ より
+\[
+  m(t) = (\mu-r+q)S\Delta\,\dd t + (1-r\,\dd t)\,\E[m(t+\dd t)] .
+\]
+伊藤の公式で $\E[m(t+\dd t)]=m+(\partial_t m+\mathcal L m)\dd t$ と展開すれば
+\begin{equation}
+  \pd{m}{t} + \mathcal L m - r m \;=\; -(\mu-r+q)\,S\,\Delta,
+  \label{eq:m-eq}
+\end{equation}
+ここで $\mathcal L$ は過程~\eqref{eq:heston-hist} の生成作用素
+\[
+  \mathcal L = \mu S\pd{}{S} - k(V-V_0)\pd{}{V} + \frac12 VS^2\pdd{}{S} + \frac12\sigma^2V\pdd{}{V}
+  + \rho\sigma SV\pdc{}{S}{V}.
+\]
+
+\emph{分散}については全分散の公式 $\Var(X)=\E[\Var(X\mid\mathcal F_{t+\dd t})]+\Var(\E[X\mid\mathcal F_{t+\dd t}])$ を使う．
+$\mathcal F_{t+\dd t}$ で条件付けると $\dd S$ はもう確定しているから
+\[
+  v(t) = (1-2r\,\dd t)\,\E[v(t+\dd t)] + \Var\bigl(\Delta\,\dd S + \dd m\bigr).
+\]
+$\dd m = \partial_S m\,\dd S + \partial_V m\,\dd V + (\cdots)\dd t$ なので
+\begin{align*}
+  \Var(\Delta\dd S+\dd m)
+  &= \Var\bigl((\Delta+\partial_S m)\dd S + \partial_V m\,\dd V\bigr)\\
+  &= \Bigl[VS^2(\Delta+\partial_S m)^2 + \sigma^2V(\partial_V m)^2 + 2\rho\sigma VS(\Delta+\partial_S m)\partial_V m\Bigr]\dd t\\
+  &= \Bigl[VS^2\Bigl(\Delta+\partial_S m+\frac{\rho\sigma}{S}\partial_V m\Bigr)^2 + (1-\rho^2)\sigma^2V(\partial_V m)^2\Bigr]\dd t .
+\end{align*}
+最後の行は平方完成である．よって
+\begin{equation}
+  \pd{v}{t} + \mathcal L v - 2rv \;=\;
+  -VS^2\Bigl(\Delta + \pd{m}{S} + \frac{\rho\sigma}{S}\pd{m}{V}\Bigr)^2 - (1-\rho^2)\sigma^2V\Bigl(\pd{m}{V}\Bigr)^2 .
+  \label{eq:v-eq}
+\end{equation}
+満期では P\&L に不確実性はないので，境界条件は
+\[
+  m(T,S,V) = -f(S),\qquad v(T,S,V)=0 .
+\]
+
+\begin{intuition}
+これは Hamilton--Jacobi--Bellman（HJB）型の確率制御問題で，$v$ が「価値関数」，$\Delta$ が制御の役割を果たす．
+ただし通常の HJB と違い，$v$ の方程式は単独では閉じず，$m$ の方程式~\eqref{eq:m-eq} と連立している．
+\end{intuition}
+
+\paragraph{最適デルタ．}
+式~\eqref{eq:v-eq} の右辺（ソース項）は2つの正の寄与からなる：スポットによるもの（第1項）と，
+スポットではヘッジできないボラティリティの自由度によるもの（第2項）である．
+$v$ を最小にするには，$\Delta$ に依存する第1項を各点でゼロにすればよく，
+\begin{equation}
+  \Delta = -\pd{m}{S} - \frac{\rho\sigma}{S}\pd{m}{V}.
+\end{equation}
+第2項は残る：P\&L の分散は消えず，\emph{リスク中立価格は存在しない}．
+
+\paragraph{価格付け方程式．}
+$P=-m$ とおき，この $\Delta$ を式~\eqref{eq:m-eq} に代入すると，右辺は
+$(\mu-r+q)S\,\partial_S P + (\mu-r+q)\rho\sigma\,\partial_V P$ となる．左辺の $\mathcal L$ に含まれる
+$\mu S\partial_S$ と組み合わせると
+\begin{equation}
+\boxed{\;
+  \pd{P}{t} + (r-q)S\pd{P}{S} - k(V-\bar V_0)\pd{P}{V}
+  + \frac12VS^2\pdd{P}{S} + \frac12\sigma^2V\pdd{P}{V} + \rho\sigma SV\pdc{P}{S}{V} = rP\;}
+  \label{eq:heston-pde}
+\end{equation}
+\begin{equation}
+  \bar V_0 = V_0 - \frac{(\mu-r+q)\rho\sigma}{k},\qquad
+  \Delta = \pd{P}{S} + \frac{\rho\sigma}{S}\pd{P}{V}.
+  \label{eq:heston-delta}
+\end{equation}
+
+\begin{summarybox}[観察]
+\begin{itemize}[leftmargin=1.5em]
+  \item スポットの価格付けドリフトは，期待通り資金調達コスト $r-q$ になる．
+  \item $\sigma\to0$ で BS のデルタと価格が回復する．
+  \item デルタの第2項は，「$V$ と $S$ の増分の共分散」を「$S$ の増分の分散」で割った回帰係数
+        $\Cov(\dd S,\dd V)/\Var(\dd S)=\rho\sigma VS/(VS^2)=\rho\sigma/S$ に $\partial_VP$ を掛けたものである．
+        ボラティリティの動きのうちスポットで説明できる部分を，スポットでヘッジしているのである．
+  \item 長期平均 $V_0$ が $\bar V_0$ に\emph{くりこまれる}．ボラティリティの自由度がスポットの取引で
+        部分的にヘッジされているからである．Heston では $\bar V_0$ も定数なので方程式の形は変わらないが，
+        他の確率ボラティリティ・モデルでは $\mu=r-q$ でない限り，$V$ の価格付けドリフトの関数形が変わってしまう．
+\end{itemize}
+\end{summarybox}
+以下では記号を簡単にするため $\bar V_0$ を改めて $V_0$ と書く．BS と同様，この方程式は経路依存型オプションにも一般化できる．
+
+\subsection{ジャンプ・モデルでの導出}
+次に Merton (1976) 型のジャンプ拡散を考える：
+\begin{equation}
+  \dd S = \mu S\,\dd t + \sigma S\,\dd Z_t + J S\,\dd q_t .
+\end{equation}
+$q_t$ は強度 $\lambda$ のポアソン過程，$J$ はジャンプの相対的な大きさ（確率変数）である．
+ここでは $\Delta$ は $S,t$ だけに依存する．$\bar f\equiv\E_J[f]$（ジャンプ・サイズについての期待値），
+$\delta m \equiv m(S(1+J),t)-m(S,t)$ と書くと，同様の計算で
+\begin{align}
+  \pd{m}{t} + \mathcal L m - rm &= -(\mu-r+q+\lambda\bar J)\,S\Delta,\\
+  \pd{v}{t} + \mathcal L v - 2rv &= -\sigma^2S^2\Bigl(\pd{m}{S}+\Delta\Bigr)^2
+     - \lambda\,\overline{\bigl(\delta m + J S\Delta\bigr)^2},
+  \label{eq:jump-v}
+\end{align}
+を得る（$\overline{(\delta m+JS\Delta)^2} = \overline{\delta m^2}+\overline{J^2}(\Delta S)^2+2\overline{\delta m J}\Delta S$）．
+ここで積分微分作用素は
+$\mathcal L f = \mu S\partial_S f + \lambda\overline{\delta f} + \frac12\sigma^2S^2\partial_S^2f$ である．
+
+式~\eqref{eq:jump-v} の右辺を $\Delta$ について最小化すると
+\begin{equation}
+  \Delta = -\,\frac{\sigma^2\,\pd{m}{S} + \lambda\,\dfrac{\overline{\delta m\,J}}{S}}{\sigma^2+\lambda\overline{J^2}} .
+  \label{eq:jump-delta}
+\end{equation}
+これは「価格の増分とスポットの増分の共分散（拡散によるものとジャンプによるもの）」を
+「スポットの増分の分散」で割ったもの，と読める．
+
+$P=-m$ とし，ジャンプ・サイズについてべき展開（$\delta P\approx P_S SJ+\frac12P_{SS}S^2J^2$）すると，最低次で
+\begin{equation}
+  \Delta \;\approx\; \pd{P}{S} + \frac12\,\frac{\lambda\overline{J^3}}{\sigma^2+\lambda\overline{J^2}}\,S\,\pdd{P}{S}.
+\end{equation}
+$\Delta\neq\partial P/\partial S$ なので，$m$ の方程式に歴史的ドリフト $\mu$ が残ってしまう．
+すなわちこの「最適」デルタを使うことは，実現する歴史的ドリフトに賭けることを意味する．
+実際，リヘッジ間の P\&L には $(\Delta-\partial P/\partial S)\,\delta S$ という1次の項が現れる．
+ジャンプによる P\&L 分散への寄与を減らす代わりに，「通常の」拡散的な動きによる寄与を増やしているのである．
+
+このデルタが妥当なのは，ジャンプ・モデルが原資産の歴史的ダイナミクスと整合的な場合に限られる．
+それは保証されないので，P\&L の1次の項を消すために $\Delta=-\partial m/\partial S$ を選ぶ方が賢明であり，論文はこちらを採る．
+（稀で極端な事象をモデル化し，ジャンプ時の損失を減らすことが目的なら式~\eqref{eq:jump-delta} を使うだろう．）
+このとき価格付け方程式は
+\begin{equation}
+  \boxed{\;\pd{P}{t} + (r-q)S\pd{P}{S} + \lambda\,\overline{\Bigl(\delta P - JS\pd{P}{S}\Bigr)}
+  + \frac{\sigma^2S^2}{2}\pdd{P}{S} = rP,\qquad \Delta=\pd{P}{S}\;}
+  \label{eq:jump-pde}
+\end{equation}
+となり，お馴染みのリスク中立ジャンプ拡散の方程式に一致する．これは Lévy 過程や経路依存オプションにも一般化できる．
+
+\begin{exercise}
+式~\eqref{eq:jump-delta} を，式~\eqref{eq:jump-v} の右辺を $\Delta$ で微分してゼロとおくことで導け．
+さらに $\delta m$ を $J$ について2次まで展開して近似式を確かめよ．
+\end{exercise}
+\begin{exercise}
+Heston モデルで $\mu\neq r-q$ のとき，$\bar V_0$ が $V_0$ より大きくなるか小さくなるかを
+$\rho<0$，$\mu>r-q$（株式のリスク・プレミアムが正）の場合について答え，その意味を述べよ．
+\end{exercise}
+
+\newpage
+\section{Heston モデルの静的性質}
+
+\subsection{パラメータと時間スケール}
+Heston モデルには5つのパラメータ $V, V_0, \rho, \sigma, k$ がある（$V$ は状態変数の初期値）．
+このうち $k$ は特別で，$\tau=1/k$ が短い満期と長い満期を分ける\emph{カットオフ}になる．
+Heston モデルは\emph{斉次（homogeneous）}である：IV は $V$ とマネーネス $K/F$ だけの関数
+$\hs=f(K/F,V)$ である．
+
+\subsection{摂動展開によるスキューと ATMF ボラティリティ}
+価格付け方程式を $\sigma$ について1次で摂動展開すると，次の近似式が得られる．
+
+\begin{keybox}[Heston のスキュー（$\sigma$ について1次）]
+\textbf{短期}（$T\ll\tau$，$T$ について0次）：
+\begin{equation}
+  \hs_F = \sqrt V,\qquad \frac{\dd\hs}{\dd\ln K}\bigg|_F = \frac{\rho\sigma}{4\sqrt V}.
+  \label{eq:heston-short}
+\end{equation}
+\textbf{長期}（$T\gg\tau$，$1/T$ について1次）：
+\begin{align}
+  \hs_F &= \sqrt{V_0}\left[1+\frac{\rho\sigma}{4k}+\frac{1}{2kT}\left(\frac{V-V_0}{V_0}+\frac{\rho\sigma}{4k}\,\frac{V-3V_0}{V_0}\right)\right],\notag\\
+  \frac{\dd\hs}{\dd\ln K}\bigg|_F &= \frac{\rho\sigma}{2kT\sqrt{V_0}} .
+  \label{eq:heston-long}
+\end{align}
+\end{keybox}
+
+\begin{intuition}[短期スキューの直観]
+一般の確率ボラティリティ・モデルで，瞬間ボラティリティ $\sigma_t$ が対数正規ボラティリティ $\nu$ を持ち，
+スポットとの相関が $\rho$ のとき，短期 ATM スキューはおよそ $\rho\nu/2$ になる（よく知られた結果）．
+Heston では $\sigma_t=\sqrt V$ で，伊藤の公式より $\dd\sqrt V = \frac{\sigma}{2}\dd W+(\cdots)\dd t$，
+すなわち $\sqrt V$ の対数正規ボラティリティは $\nu=\sigma/(2\sqrt V)$ である．
+よってスキューは $\rho\nu/2=\rho\sigma/(4\sqrt V)$ となり，式~\eqref{eq:heston-short} に一致する．
+注目すべきは，\emph{短期スキューが ATM ボラティリティ $\sqrt V$ に反比例する}ことである．これが後で問題になる．
+\end{intuition}
+
+\paragraph{長期スキューの $1/T$ 減衰．}
+平均回帰のある確率ボラティリティ・モデルでは，長い期間にわたる $\ln S$ の増分は定常かつ（近似的に）独立になる．
+独立同分布な増分の和では，歪度は中心極限定理により $1/\sqrt{T}$ で減少する．
+一方，Backus ほか (1997) による歪度 $\mathcal S_T$ とスキューの関係（$\mathcal S_T$ について1次）
+\begin{equation}
+  \frac{\dd\hs}{\dd\ln K}\bigg|_F \;=\; \frac{\mathcal S_T}{6\sqrt T}
+  \label{eq:backus}
+\end{equation}
+を使うと，スキューは $1/T$ で減少する．式~\eqref{eq:heston-long} はこれと整合的である．
+
+\begin{intuition}[式~\eqref{eq:backus} の直観]
+$\ln(S_T/F)$ の分布が分散 $\sigma^2T$，歪度 $\mathcal S$ を持つとき，Gram--Charlier 展開を使って
+コール価格を BS 価格の周りで展開すると，IV は1次で
+$\hs(K)\approx\sigma\bigl[1+\frac{\mathcal S}{6}\,\frac{\ln(K/F)}{\sigma\sqrt T}\bigr]$
+となる．これを $\ln K$ で微分すれば式~\eqref{eq:backus} が得られる．
+負の歪度（左裾が厚い）は負のスキュー（低い行使価格の IV が高い）を生む．
+\end{intuition}
+
+\subsection{分散スワップ・ボラティリティ}
+満期 $T$ の分散スワップ（VS）ボラティリティ $\hs_\VS(T)$ を，$T\hs_\VS^2(T)$ が満期までの実現分散の期待値になるように定義する．
+Heston では $\E[V_t]=V_0+(V-V_0)e^{-kt}$ なので，$0$ から $T$ まで積分して
+\begin{equation}
+  \hs_\VS^2(T) = \frac1T\int_0^T\E[V_t]\,\dd t = V_0 + (V-V_0)\frac{1-e^{-kT}}{kT}.
+  \label{eq:heston-vs}
+\end{equation}
+この式から，$V$ の動きは主に\emph{短期}の VS ボラティリティに反映されることがわかる（$kT\gg1$ では $V$ の重みが $1/(kT)$ で小さくなる）．
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.75\textwidth,height=6cm,
+  xlabel={満期 $T$（年）},ylabel={$\hs_\VS(T)$（\%）},
+  xmin=0,xmax=5,ymin=10,ymax=35,grid=major,legend pos=north east,legend cell align=left]
+  \addplot[blue,thick,domain=0.01:5,samples=150] {100*sqrt(0.04+(0.09-0.04)*(1-exp(-2*x))/(2*x))};
+  \addlegendentry{$\sqrt V=30\%$}
+  \addplot[red,thick,dashed,domain=0.01:5,samples=150] {100*sqrt(0.04+(0.0225-0.04)*(1-exp(-2*x))/(2*x))};
+  \addlegendentry{$\sqrt V=15\%$}
+  \addplot[black,dotted,domain=0:5] {20};
+  \addlegendentry{$\sqrt{V_0}=20\%$}
+\end{axis}
+\end{tikzpicture}
+\caption{式~\eqref{eq:heston-vs} による Heston モデルの VS ボラティリティの期間構造（$k=2$）．
+短期は $\sqrt V$ に，長期は $\sqrt{V_0}$ に近づく．$V$ の変化は主に短期ボラティリティに効く．}
+\label{fig:heston-vs}
+\end{figure}
+
+\newpage
+\section{Heston モデルが生み出すダイナミクスと歴史的ダイナミクス}
+
+\subsection{キャリブレーションの実験}
+Bergomi は1999年3月12日から2004年3月12日まで，Euro Stoxx 50 の満期1か月・3か月・6か月・1年の
+IV に対して毎日 Heston モデルをキャリブレーションした．式~\eqref{eq:heston-vs} が示すように $V$ の動きは
+主に短期 IV に反映されるので，$k=2$ に固定し，残りの $V,V_0,\sigma,\rho$ を毎日フィットした．
+（観察結果は論文の図2・図3を参照．）
+\begin{itemize}
+  \item 2001年9月11日，2002年夏（WorldCom 破綻），2003年春（第二次湾岸戦争開始）にボラティリティが急騰している．
+  \item 短期・長期の IV の水準はよく追跡できている．1年物では，株式スマイルで期待される通り，
+        VS ボラティリティ（$V,V_0$ と式~\eqref{eq:heston-vs} から計算）が ATM ボラティリティより上にある．
+\end{itemize}
+
+\subsection{パラメータの動き：$\sigma$ は $V$ と強く相関する}
+Heston モデルでは $S$ と $V$ は動的だが，$V_0,\rho,\sigma$ は定数と仮定されており，
+その動きはモデル価格に織り込まれていない．毎日フィットした値を見ると：
+\begin{itemize}
+  \item $V_0$ は動く．短期と長期の両方の IV に合わせているので，これは想定内．
+  \item $\rho$ はかなり安定しており，他のパラメータと相関していないように見える．
+  \item \textbf{$\sigma$ が最も興味深い}．大きく変動し，$V$ と強く相関している．
+        極端な事象のときに特に顕著だが，平常時でも高い：1999年3月15日から2001年9月10日の
+        $V$ と $\sigma$ の日次変化の相関は59\%である．
+        2003年夏以降は ATM ボラティリティが下がる一方でスキューが急峻になったが，これは
+        Heston モデルが自然に生み出す効果で，この期間 $\sigma$ は安定し $V$ が下がっている．
+\end{itemize}
+
+最後の観察は，短期スキューの近似式~\eqref{eq:heston-short} で説明できる．
+Heston では短期スキューは $\sqrt V$（ほぼ ATM ボラティリティ）に\emph{反比例}する．
+フィットされた $\sigma$ がおおよそ $V$ に比例するということは，
+\begin{keybox}[実証的事実]
+市場のスキューは ATM ボラティリティに\emph{反比例}するのではなく，むしろ\emph{比例}している．
+\end{keybox}
+ことを示唆する．この意味で Heston モデルは誤特定されている：観測される $V$ と $\sigma$ の相関を価格に織り込んでいない．
+
+\subsection{実現量と織り込まれた量の比較}
+Heston の IV のダイナミクスは，構造上 $S$ と $V$ のダイナミクスで決まる．毎日の $(S,V)$ の値を使って，
+その動きがモデルの仕様~\eqref{eq:heston-hist} と整合的かを確かめられる．理論上はすべて1になるはずの比
+\[
+  R_S = \left\langle\frac{\delta S^2}{S^2V\delta t}\right\rangle,\qquad
+  R_V = \left\langle\frac{\delta V^2}{\sigma^2V\delta t}\right\rangle,\qquad
+  R_{SV} = \left\langle\frac{\delta S\,\delta V}{\rho\sigma SV\delta t}\right\rangle
+\]
+を日次変化の歴史的平均（$\langle\cdot\rangle$）で計算すると，全期間で
+\[
+  R_S = 0.75,\qquad R_V = 0.4,\qquad R_{SV}=0.6 .
+\]
+ここから
+\[
+  \frac{\sigma_{\text{realised}}}{\sigma_{\text{implied}}} = \sqrt{R_V} = 0.63,\qquad
+  \frac{\rho_{\text{realised}}}{\rho_{\text{implied}}} = \frac{R_{SV}}{\sqrt{R_VR_S}} = 1.1
+\]
+と推定できる．すなわち
+\begin{itemize}
+  \item 市場スマイルへのキャリブレーションは vol of vol $\sigma$ を約40\%過大評価している．
+  \item スポット／ボラティリティ相関 $\rho$ は許容できる精度で捉えられている．
+  \item 意外なことに $R_S$ も1から明らかにずれており，短期 IV は歴史的ボラティリティを13\%過大評価していた
+        （$\sqrt{0.75}\approx0.87$）．ディスパージョン取引が根強く人気なのはこのためかもしれない．
+\end{itemize}
+
+全期間の平均は極端な事象に過度に影響されている可能性がある．そこで1か月の移動平均で
+\[
+  \frac{\langle\delta S^2\rangle}{S^2}\ \text{vs}\ \langle V\delta t\rangle,\qquad
+  \langle\delta V^2\rangle\ \text{vs}\ \langle\sigma^2V\delta t\rangle,\qquad
+  \Bigl\langle\frac{\delta S}{S}\delta V\Bigr\rangle\ \text{vs}\ \langle\rho\sigma V\delta t\rangle
+\]
+を比べると（論文 図4），平常時でも実現量と織り込まれた量の差は大きい．
+1999年3月15日から2001年9月10日のデータでは
+\[
+  R_S=0.73,\ R_V=0.30,\ R_{SV}=0.44
+  \quad\Longrightarrow\quad
+  \frac{\sigma_{\text{realised}}}{\sigma_{\text{implied}}}=0.54,\qquad
+  \frac{\rho_{\text{realised}}}{\rho_{\text{implied}}}=0.95 .
+\]
+相関 $\rho$ はよく捉えられているが，vol of vol はおよそ\emph{2倍}過大評価されている．
+
+\begin{keybox}[帰結]
+\begin{enumerate}[leftmargin=1.5em]
+  \item モデルは1か月 ATM ボラティリティの vol of vol として歴史的な値の2倍を織り込んでいる：
+        将来のベガ・リヘッジのコストが正しく価格に入っていない．
+  \item デルタ $\Delta=\partial_SP+\frac{\rho\sigma}{S}\partial_VP$ は効率的でない．
+        スポットがボラティリティに与える系統的な影響を\emph{過剰にヘッジ}している．
+\end{enumerate}
+\end{keybox}
+
+\subsection{構造的な限界：1つのつまみで2つの仕事}
+歴史分析の主な結果は (1) $\sigma$ と $V$ が強く相関する，(2) 市場スマイルから決めた $\sigma$ は歴史的な値の約2倍である，の2点である．
+(1) はモデルの仕様を変えれば解決できるかもしれないが，(2) は\emph{構造的}である．
+モデルには vol of vol $\sigma$ という\emph{ただ1つの}装置しかないのに，それで
+\begin{itemize}
+  \item \textbf{静的な目的}：$\ln S$ の分布に歪度を作って市場スマイルに合わせる，
+  \item \textbf{動的な目的}：IV を歴史的な挙動と整合的に動かす，
+\end{itemize}
+という2つの異なる目的を達成しようとしている．両方を満たせないのは当然である．
+Bergomi はこれを\emph{あらゆる1ファクター確率ボラティリティ・モデルの構造的限界}とみなす．
+
+さらに，ここでは短期ボラティリティのダイナミクスに集中したが，決定的に重要なのは
+\emph{vol of vol の期間構造}であり，これは $V$ の相関関数で決まる（第II部で扱う）．
+
+\begin{exercise}
+$R_S,R_V,R_{SV}$ の定義から $\sigma_{\text{realised}}/\sigma_{\text{implied}}=\sqrt{R_V}$ と
+$\rho_{\text{realised}}/\rho_{\text{implied}}=R_{SV}/\sqrt{R_VR_S}$ を導け．
+（ヒント：実現 vol of vol を $\langle\delta V^2\rangle=\sigma_{\text{real}}^2V\delta t$，
+実現相関を $\langle\delta S\delta V\rangle=\rho_{\text{real}}\,\sigma_{\text{real}}\sqrt{R_S}\,SV\delta t$ で定義する．）
+\end{exercise}
+
+\newpage
+\section{フォワード・スタート・オプションとフォワード・スマイル}
+
+\subsection{定義}
+1期間のフォワード・スタート・コールは，日付 $T_1+\theta$ に
+\[
+  \left(\frac{S_{T_1+\theta}}{S_{T_1}} - \xi\right)^+
+\]
+を支払う．$\xi$ はマネーネスである．モデル価格から BS ボラティリティを逆算したものを
+\emph{フォワード・スマイル} $\hs(\xi)$ と呼ぶ．クリケ（cliquet）はこのようなオプションの連なりなので，
+フォワード・スマイルはクリケの価格を直接決める．
+
+\subsection{Heston のフォワード・スマイル}
+典型的な値 $V=V_0=0.1$，$\sigma=1$，$\rho=-0.7$，$k=2$ で，$\theta=0.25$（3か月）と $\theta=1$（1年）について
+フォワード・スマイルを計算すると（論文 図5）：
+\begin{itemize}
+  \item \textbf{フォワード・スマイルは今日のスマイルより凸}である．コール価格は IV の増加かつ凸な関数なので，
+        将来の IV の値が不確実であることはオプション価格を押し上げる（ジェンセンの不等式）．
+  \item $T_1$ が遠くなると $V$ の分布は定常分布に近づくので，$T_1\gg6$か月 ではフォワード・スマイルは
+        1本の曲線に収束する．
+  \item 今日のスマイルと比べた凸性の増加は，$\xi>100\%$ の方が $\xi<100\%$ より大きい．
+        短期スキューが ATM ボラティリティに反比例するため，ATM ボラティリティが低いシナリオでは
+        スキューが急になり，100\%より上の行使価格の IV が，対称な下の行使価格の IV よりも大きく動くからである．
+        これは Heston モデルに特有の性質である．
+\end{itemize}
+
+\subsection{$V$ の定常分布}
+$T_1\gg1/k$ のとき，$V$ の密度は定常形（ガンマ分布）
+\begin{equation}
+  \rho(V) \;\propto\; V^{\frac{2kV_0}{\sigma^2}-1}\,e^{-\frac{2k}{\sigma^2}V}
+\end{equation}
+に従う．上のパラメータでは $2kV_0/\sigma^2-1 = 2\cdot2\cdot0.1/1-1=-0.6<0$ であり，
+\emph{密度は $V\to0$ で発散する}（Feller 条件 $2kV_0\ge\sigma^2$ が破れている）．
+
+\begin{keybox}[実務への含意]
+単純なクリケでさえモデルの仕様に大きく影響される．短期のフォワード・スタート・オプションについて，
+Heston モデルは「ATM ボラティリティが低く，スキューが急」なシナリオを過大に重視しがちである．
+\end{keybox}
+
+\begin{exercise}
+CIR 過程 $\dd V=-k(V-V_0)\dd t+\sigma\sqrt V\dd W$ の定常密度を，定常 Fokker--Planck 方程式
+$0=\partial_V[k(V-V_0)\rho]+\frac12\sigma^2\partial_V^2[V\rho]$ を解いて求めよ．
+\end{exercise}
+
+\newpage
+\section{局所的なダイナミクスとデルタ}
+
+\subsection{問い：スポットが動くと IV はどう動くか}
+モデルのデルタが BS デルタからずれるのは，スポットが動いたときにモデルが IV のシフトを予想するからである．
+したがって「スポットが動いたとき IV はどれだけ動くか」は，デルタを理解する鍵になる．
+
+\subsection{局所ボラティリティ・モデル：「2倍の速さ」の規則}
+LV モデルでは IV の動きはスポットだけで駆動される．Dupire の局所ボラティリティの式から，満期が短くスキューが弱いという仮定のもとで，
+次のよく知られた関係が導かれる：
+\begin{equation}
+  \frac{\dd\hs_{K=S}}{\dd\ln S} \;=\; 2\,\frac{\dd\hs}{\dd\ln K}\bigg|_{K=S}.
+  \label{eq:lv-rule}
+\end{equation}
+ATM ボラティリティはスキューの「2倍の速さ」で動く．
+
+\begin{intuition}[2倍則の直観]
+短期では，行使価格 $K$ の IV はスポット $S$ と $K$ の間の局所ボラティリティの平均でほぼ近似できる：
+$\hs(K)\approx\frac{1}{\ln(K/S)}\int_{\ln S}^{\ln K}\sigma_{\text{loc}}(x)\,\dd x$．
+局所ボラティリティが線形 $\sigma_{\text{loc}}(x)=a+bx$ なら IV の傾きは $b/2$（平均なので半分）だが，
+ATM の IV は $\sigma_{\text{loc}}(\ln S)$ そのものなので，スポットが動くと傾き $b$ で動く．
+よって ATM の動きはスキューの2倍になる．
+\end{intuition}
+
+\subsection{Heston：短期では LV と同じ，長期では sticky strike}
+確率ボラティリティ・モデルでは IV は $S$ の関数ではないが，$S$ と\emph{相関}している．
+これがデルタの第2項~\eqref{eq:heston-delta} がヘッジしているものである．
+スポットが小さく $\delta S$ だけ動いたという条件のもとで，$V$ は平均して
+\[
+  \E[\delta V\mid\delta S] = \frac{\Cov(\dd V,\dd S)}{\Var(\dd S)}\,\delta S = \frac{\rho\sigma}{S}\,\delta S
+\]
+動く．これを使って $\hs_F$ の期待変化を計算する．
+
+\paragraph{短期（$T\ll\tau$）．}
+この次数では $F$ と $S$ を同一視できる．式~\eqref{eq:heston-short} の $\hs_F=\sqrt V$ から
+$\delta\hs = \delta V/(2\sqrt V)$ なので
+\[
+  \E[\delta\hs_{K=S}] = \frac{\rho\sigma}{2\sqrt V}\,\frac{\delta S}{S}.
+\]
+スキューの式 $\rho\sigma/(4\sqrt V)$ と比べると
+\begin{equation}
+  \frac{\E[\delta\hs_{K=S}]}{\delta\ln S} = 2\,\frac{\dd\hs}{\dd\ln K}\bigg|_{K=S}.
+  \label{eq:heston-short-dyn}
+\end{equation}
+局所的には，スポットが動いたときに Heston モデルが予想する IV のシフトは LV モデルと\emph{同一}である．
+したがって ATM 付近のバニラのデルタは両モデルで（$\sigma$ について1次で）同じになる．
+この結果は\emph{すべての確率ボラティリティ・モデルで成り立つ一般的なもの}である．
+
+\paragraph{長期（$T\gg\tau$）．}
+式~\eqref{eq:heston-long} の $\hs_F$ を $V$ で微分し，$\sigma$ について1次の項だけを残すと
+$\partial\hs_F/\partial V\approx 1/(2kT\sqrt{V_0})$ なので
+\[
+  \E[\delta\hs_{K=F}] = \frac{\rho\sigma}{2kT\sqrt{V_0}}\,\frac{\delta S}{S},
+  \qquad\text{よって}\qquad
+  \frac{\E[\delta\hs_{K=F}]}{\delta\ln S} = \frac{\dd\hs}{\dd\ln K}\bigg|_{K=F}.
+\]
+ATMF ボラティリティは\emph{スマイルに沿って滑る}だけである：Heston モデルは
+\emph{sticky strike}（固定した行使価格の IV はスポットが動いても動かない）のように振る舞う．
+よってフォワード付近のバニラのデルタは BS デルタに等しい（やはり $\sigma$ について1次で）．
+
+\begin{keybox}[Skew Stickiness Ratio（SSR）の視点]
+後に Bergomi が導入した記号で，
+\[
+  \mathcal R_T \;=\; \frac{\E[\delta\hs_{F_T}]/\delta\ln S}{\dd\hs/\dd\ln K|_{F_T}}
+\]
+とおく（Skew Stickiness Ratio）．このとき
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+ & 短期 & 長期 \\
+\midrule
+局所ボラティリティ & $\mathcal R=2$ & $\mathcal R\approx2$ \\
+Heston（$\sigma$ について1次） & $\mathcal R=2$ & $\mathcal R=1$（sticky strike） \\
+ジャンプ／Lévy（斉次） & $\mathcal R=0$（sticky moneyness） & $\mathcal R=0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+$\mathcal R$ はモデルのデルタとバンナのコストを決める，ダイナミクスの重要な指標である．
+\end{keybox}
+
+\begin{remark}
+これらは $\sigma$ について1次の結果で，$\rho$ が大きい株式のスマイルに当てはまる．
+通貨のスマイルのように $\rho$ が小さいと $\sigma^2$ の項が支配的になり，結論が変わる
+（例えば短期での LV との類似性は失われる）．
+\end{remark}
+
+\newpage
+\section{ジャンプ／Lévy モデルのダイナミクス}
+
+\subsection{斉次モデルと sticky moneyness}
+ジャンプの相対サイズがスポットの水準に依存しないジャンプ・モデルを考える．このモデルは斉次で，
+IV はマネーネスだけの関数 $\hs(K,S)=\hs(K/S)$ である．スポットが唯一の自由度であり，スポットが動くと
+スマイルはそれに伴って平行移動する：\emph{マネーネスを固定すれば IV は凍結されている}．帰結は2つ：
+\begin{itemize}
+  \item \textbf{フォワード・スマイルはフォワード日付によらず，今日のスマイルと同じ}．
+        クリケを価格付けするとき，すべてのフォワード・スタート・オプションに同じスマイル・コストを与えることになる．
+  \item \textbf{バニラのデルタはモデルによらず，スマイルから直接読み取れる}：
+        \begin{equation}
+          \Delta_K = \Delta_K^{\mathrm{BS}} - \frac{\mathrm{Vega}_K^{\mathrm{BS}}}{S}\,\frac{\dd\hs_K}{\dd\ln K}.
+          \label{eq:sticky-moneyness-delta}
+        \end{equation}
+\end{itemize}
+
+\begin{exercise}
+$P=P_{\mathrm{BS}}(S,K,\hs(K/S))$ を $S$ で微分して式~\eqref{eq:sticky-moneyness-delta} を導け．
+株式（負のスキュー）では，このデルタは BS デルタより大きいか小さいか．
+\end{exercise}
+
+\subsection{スキューの減衰が速すぎる}
+ジャンプ／Lévy モデルでは $\ln S$ の増分が独立なので，$\ln S_T$ の歪度は $1/\sqrt T$ で減少し，
+式~\eqref{eq:backus} より歪度について1次でスキューは $1/T$ で減少する．
+これは市場のスマイルと比べて\emph{速すぎる}（市場のスキューはおよそ $1/\sqrt T$ に近い減衰を示す）．
+
+\begin{intuition}[2つのクラスの違い]
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{確率ボラティリティ}：短い時間スケールではガウス的な $\ln S$ の過程から出発し，
+        ボラティリティを確率的にしてスポットと相関させることでスマイルを作る．
+  \item \textbf{ジャンプ／Lévy}：追加の自由度なしに，短い時間スケールで十分な歪度と尖度を埋め込んだ
+        $\ln S$ の過程から出発する．歪度と尖度はそれぞれ $1/\sqrt T$，$1/T$ で減少するが，
+        長い時間スケールでもスマイルを作るのに十分な大きさが残るようにしておく．
+\end{itemize}
+後者は，短い時間スケールで\emph{非常に大きな}歪度・尖度を必要とする．これが経路依存性の強いオプションの価格に効いてくる．
+\end{intuition}
+
+\subsection{分散スワップと対数スワップ}
+分散スワップ（VS）は，満期にスポットの実現分散（離散時点，通常は日次の2乗リターンの和）を支払う．
+観測が十分頻繁なら，価格は構成上，割引した期待分散に等しい：$P_\VS = e^{-rT}\hs_\VS^2$．
+
+\emph{対数スワップ・ボラティリティ} $\hs_\LS(T)$ を，ヨーロピアン・ペイオフ $-2\ln S_T$（対数スワップ）の
+インプライド・ボラティリティとして定義する．
+このペイオフをデルタ・ヘッジすると，リヘッジ間のスポットの2乗リターンに等しいガンマ P\&L が生じる
+（配当を離散的な現金額としてモデル化する場合を除く）．したがって VS を静的に複製でき，VS は通常 $\hs_\LS$ で価格付けされる．
+BS モデルでは，観測が非常に頻繁な極限で $\hs_\LS=\hs_\VS=\sigma$ である．
+
+$\hs_\LS$ はヨーロピアン・ペイオフのインプライド・ボラティリティなので，\emph{モデルによらず}市場スマイルから求まる．
+株式のスマイルでは通常 $\hs_\LS$ は ATM ボラティリティより高い．例えば2004年3月初めには，
+「高スキュー／低ボラティリティ」の環境のため，Euro Stoxx 50 の1年物 $\hs_\VS$ は ATM ボラティリティ（約18\%）より約4ポイント高かった．
+
+\begin{itemize}
+  \item \textbf{Heston}：直接計算すると $\hs_\VS(T)=\hs_\LS(T)$．この自己整合性は\emph{すべての拡散モデル}で成り立つ．
+  \item \textbf{ジャンプ／Lévy}：通常 $\hs_\VS<\hs_\LS$ であり，$\hs_\ATM$ よりも低いことさえある．
+        例えば小さなジャンプが頻繁に起こる極限では，歪度について1次で
+        \begin{equation}
+          \hs_{K=F} - \hs_\VS = 3\,(\hs_\LS - \hs_{K=F}).
+        \end{equation}
+\end{itemize}
+
+\subsection{なぜ違うのか：3次の項}
+配当がないとき，$-2\ln S$ の BS デルタはボラティリティによらず $-2/S$ である．
+$\Delta t$ の間のガンマ／シータ P\&L のガンマ部分を $\Delta S$ の3次まで展開すると
+\[
+  -2\ln(S+\Delta S)+2\ln S+\frac{2}{S}\Delta S
+  = \left(\frac{\Delta S}{S}\right)^2 - \frac23\left(\frac{\Delta S}{S}\right)^3 + O(\Delta S^4).
+\]
+$\sigma^2\Delta t=\E[(\Delta S/S)^2]$ と，$\Delta S/S$ の歪度 $\mathcal S_{\Delta t}$ を導入すると，その期待値は
+\begin{equation}
+  \sigma^2\Delta t\left(1 - \frac{2\mathcal S_{\Delta t}}{3}\,\sigma\sqrt{\Delta t}\right).
+\end{equation}
+$\Delta t\to0$ の極限を考える．
+\begin{itemize}
+  \item \textbf{確率ボラティリティ}：$\Delta t\to0$ でリターンはガウス的になり $\mathcal S_{\Delta t}\to0$．
+        対数スワップのデルタ・ヘッジの P\&L は\emph{正確に}実現分散である．だから $\hs_\LS=\hs_\VS$．
+  \item \textbf{ジャンプ／Lévy}：$\mathcal S_{\Delta t}\propto1/\sqrt{\Delta t}$ なので，3次の項の寄与は
+        $\Delta t\to0$ で有限の定数に収束する．（高次の項も各次数で消えない寄与を与える．例えば4次の項には
+        $\Delta t(3+\kappa_{\Delta t})$ という因子が現れ，$\kappa_{\Delta t}\propto1/\Delta t$ なので有限に残る．）
+\end{itemize}
+株式のスマイルでは $\mathcal S<0$ なので，対数スワップのデルタ・ヘッジは実現分散に加えて\emph{見かけの正の} P\&L を生む．
+したがって Lévy モデルの中では VS は $\hs_\LS$ より低いボラティリティで価格付けすべきことになる：$\hs_\VS<\hs_\LS$．
+
+\subsection{実データとの比較}
+実際の原資産がジャンプ／Lévy モデルの通りに振る舞うなら，VS は $\hs_\VS$ で価格付けすべきである．
+しかし Euro Stoxx 50 の日次リターンを見ると $\mathcal S_{\Delta t}$ は1程度の大きさである．
+日次ボラティリティ2\%を使うと，3次の項の寄与は2次の項の寄与の約50分の1と見積もられ
+（$\frac23\times1\times0.02\approx1/75$），モデルの見積もりとは大きく食い違う．
+
+\begin{keybox}[結論]
+VS の価格付けには $\hs_\LS$ を使う方が適切である．より一般に，市場スマイルにキャリブレーションされた
+ジャンプ／Lévy モデルは\emph{短い時間スケールで過大なスキュー}を予測する．この挙動は構造的である．
+\end{keybox}
+
+\subsection{確率ボラティリティ拡張：時間変更}
+ジャンプ／Lévy モデルの IV にダイナミクスを加える簡単な方法は，時間の流れを確率的にすることである：
+$t$ を非減少過程 $\tau_t$ で置き換え，Lévy 過程 $L$ を $\tau$ で評価する（従属化，subordination）．
+$L_t$ と $\tau_t$ の特性関数がわかれば $L_\tau$ の特性関数もわかり，逆変換でヨーロピアン価格が得られる．
+Carr ほか (2003) は $\tau_t$ を CIR 過程の積分に選ぶ：
+\[
+  \dd\lambda = -k(\lambda-\lambda_0)\,\dd t + \sigma\sqrt\lambda\,\dd Z_t,\qquad
+  \tau_t = \int_0^t\lambda_u\,\dd u .
+\]
+このモデルの IV のダイナミクスはどうなるか．短期オプションを考える．
+満期 $T$ のスマイルの形は $\ln S_T$ の分布で決まる．分散 $\mathcal V$ と歪度 $\mathcal S$ が与えられれば，
+$\mathcal S$ について1次の摂動で（Backus ほか 1997）
+\begin{equation}
+  \hs_{K=F} = \sqrt{\frac{\mathcal V}{T}},\qquad
+  \frac{\dd\hs_K}{\dd\ln K}\bigg|_{K=F} = \frac{\mathcal S}{6\sqrt T}.
+\end{equation}
+$\lambda_t$ は連続過程なので，短い満期では $L_{\tau_T}\approx L_{\lambda T}$，すなわち $\lambda$ は時間に対する
+純粋なスケール因子として働く．$L$ のキュムラントはすべて時間に比例するから
+\[
+  \mathcal V\propto\lambda T,\qquad \mathcal S\propto\frac{1}{\sqrt{\lambda T}} .
+\]
+したがって短期では
+\[
+  \hs_{K=F}\propto\sqrt\lambda,\qquad
+  \frac{\dd\hs_K}{\dd\ln K}\bigg|_{K=F}\propto\frac{1}{\sqrt\lambda\,T}
+  \qquad\Longrightarrow\qquad
+  \frac{\dd\hs_K}{\dd\ln K}\bigg|_{K=F}\;\propto\;\frac{1}{\hs_{K=F}} .
+\]
+
+\begin{keybox}[時間変更 Lévy モデルの構造的性質]
+短期スキューは ATMF ボラティリティに近似的に\emph{反比例}する．この結果は Lévy 過程の選び方にも
+$\lambda$ の過程にもよらない．Heston でも（まったく別の理由で）同じ性質が現れたが，
+実証的には市場スキューはむしろ ATM ボラティリティに\emph{比例}していた．
+これを変えるには Lévy 過程のパラメータを $\lambda$ に依存させる必要があり，おそらく解析的な扱いやすさは失われる．
+\end{keybox}
+
+\newpage
+\section{第I部のまとめ}
+\begin{summarybox}[Smile Dynamics I の結論]
+\begin{enumerate}[leftmargin=1.5em]
+  \item 最近のエキゾチックや，静的にヘッジできない経路依存オプションの価格付けでは，
+        IV のダイナミクスを分析し制御することが中心的な課題である．
+  \item \textbf{1ファクター確率ボラティリティ（Heston）}：vol of vol $\sigma$ が「スマイルの静的な形」と
+        「IV の動き」の2役を担わされ，市場キャリブレーションは vol of vol を歴史的値の約2倍にしてしまう．
+        短期スキューが ATM ボラティリティに反比例するという，データと逆の性質も持つ．
+  \item \textbf{ジャンプ／Lévy}：フォワード・スマイルが今日のスマイルと同じ，スキューの減衰が速すぎる，
+        短い時間スケールでのスキューが過大（VS の価格が歪む），という構造的特徴を持つ．
+  \item スポットの過程に加えて，IV のダイナミクスをモデル化するために\emph{少なくとももう1つ}の駆動過程が必要であり，
+        vol of vol の期間構造まで正しく合わせるにはおそらく2つ以上必要である．
+  \item 理想のモデルは，市場スマイルにキャリブレーションされ，そのダイナミクスが価格に織り込まれる\emph{状態変数}と，
+        IV の歴史的ダイナミクスにキャリブレーションされるかトレーダーが選ぶ\emph{構造パラメータ}を持ち，
+        スマイルの静的な特徴を支配するパラメータと動的な特徴を支配するパラメータを明確に区別できるべきである．
+\end{enumerate}
+\end{summarybox}
+
+\newpage
+%=====================================================================
+\part{Smile Dynamics II：フォワード分散モデル}
+%=====================================================================
+
+\section{動機：3つの効果を独立に制御する}
+ナポレオンやリバース・クリケなどの価格は，原資産とその IV の\emph{同時}ダイナミクスに関する仮定に依存する．
+それは次の3つに分類できる：
+\begin{enumerate}
+  \item IV のダイナミクス，特に\textbf{vol of vol の期間構造}，
+  \item \textbf{フォワード・スキュー}，
+  \item \textbf{スポット／ボラティリティ相関}．
+\end{enumerate}
+第I部で見たように，既存のモデルはこれら3つの効果の推定値を含む価格を出すが，それらの関係に構造的な制約を課してしまう．
+もう1つの欠点は，それらのモデルがスポットの過程の指定から出発するため，
+\emph{分散スワップ（VS）もヘッジ商品であり，独自のダイナミクスを持つべきだ}という事実を考慮していないことである．
+
+第II論文の目標は，通常のエキゾチックと\emph{分散のオプション}を整合的に価格付けでき，かつ
+\begin{itemize}
+  \item VS ボラティリティのダイナミクス，
+  \item 短期フォワード・スキューの水準，
+  \item 原資産と短期・長期 VS ボラティリティの相関
+\end{itemize}
+を\emph{独立に}設定できるモデルを作ることである．
+
+\section{分散のモデル化}
+
+\subsection{分散スワップとフォワード分散}
+VS は満期に $V^h_{tT}-V^T_t$ を支払う．ここで $V^h_{tT}$ は区間 $[t,T]$ で実現したスポットの年率分散，
+$V^T_t$ は時刻 $t$ で観測される満期 $T$ のインプライド VS 分散である．
+VS はバニラで静的に複製できるので，$V^T_t$ は時刻 $t$ で見た満期 $T$ の IV だけで決まる
+（配当のモデル化と金利ボラティリティの仮定にも依存する）．
+定義から VS の開始時点の価値はゼロである．
+
+\begin{definition}[フォワード分散（FV）]
+$T_2>T_1>t$ に対して
+\begin{equation}
+  V^{T_1,T_2}_t = \frac{(T_2-t)V^{T_2}_t - (T_1-t)V^{T_1}_t}{T_2-T_1}.
+\end{equation}
+これは区間 $[T_1,T_2]$ の実現分散の，時刻 $t$ における「公正な」値である．
+\end{definition}
+
+\subsection{フォワード分散はドリフトを持たない}
+$V^{T_1,T_2}_t$ のオプションの価格付け方程式を書くには，まず
+「時刻 $t+\dd t$ でのペイオフが $V^{T_1,T_2}_{t+\dd t}-V^{T_1,T_2}_t$ に線形な取引」に入るコストを知る必要がある．
+
+\begin{proposition}
+フォワード分散の価格付けドリフトはゼロである．
+\end{proposition}
+\begin{proof}[証明（取引による議論）]
+満期 $T_2$ の VS を $\frac{T_2-t}{T_2-T_1}e^{r(T_2-t)}$ 単位買い，満期 $T_1$ の VS を
+$\frac{T_1-t}{T_2-T_1}e^{r(T_1-t)}$ 単位売る．VS の開始時点の価値はゼロなので，コストはゼロである．
+時刻 $t'=t+\dd t$ での満期 $T$ の VS の価値は，すでに実現した分散 $V^h_{tt'}$ と新しいインプライド分散を使って
+$e^{-r(T-t')}\bigl[\frac{V^h_{tt'}(t'-t)+V^T_{t'}(T-t')}{T-t}-V^T_t\bigr]$ と書ける．
+これをポジションに代入すると，実現分散 $V^h_{tt'}$ の項は2つの脚で打ち消し合い，
+\[
+  \PnL = \bigl(V^{T_1,T_2}_{t'}-V^{T_1,T_2}_t\bigr)e^{-r(t'-t)}
+       = \bigl(V^{T_1,T_2}_{t+\dd t}-V^{T_1,T_2}_t\bigr)(1-r\,\dd t).
+\]
+すなわちこのポジションは，ゼロ・コストで，$\dd t$ の最低次で $V^{T_1,T_2}_{t+\dd t}-V^{T_1,T_2}_t$ に線形な P\&L を生む．
+よって FV の価格付けドリフトはゼロである．（この事実は Dupire 1996 で既に指摘されていた．）
+\end{proof}
+
+\begin{intuition}[マルチンゲールとしての見方]
+リスク中立測度 $\mathbb Q$ のもとで，$(T-t)V^T_t=\E^{\mathbb Q}_t\bigl[\int_t^T\sigma_u^2\dd u\bigr]$
+（$\sigma_u$ は瞬間ボラティリティ）と書ける．すると
+\[
+  \xi^T_t \equiv V^{T,T}_t = \lim_{T_1\uparrow T}V^{T_1,T}_t = \E^{\mathbb Q}_t[\sigma_T^2]
+\]
+であり，条件付き期待値なので自明にマルチンゲール（ドリフトなし）である．
+\end{intuition}
+
+以下，$\xi^T_t\equiv V^{T,T}_t$（時刻 $t$ で見た日付 $T$ の瞬間フォワード分散）のダイナミクスを指定する．
+
+\subsection{1ファクター・モデル}
+$\xi^T(t)$ がドリフトなしである限り，どんなダイナミクスを指定してもよい．しかし実務上は，
+すべての $\xi^T(t)$ を少数のファクターで動かしたい．ボラティリティ関数を巧く選べばそれが可能になる．
+
+$\xi^T(t)$ を対数正規とし，モデルが時間について並進不変になるよう，そのボラティリティを $T-t$ の関数とする：
+\begin{equation}
+  \dd\xi^T = \omega(T-t)\,\xi^T\,\dd U_t,\qquad \omega(\tau)=\omega e^{-k_1\tau}.
+\end{equation}
+\begin{proposition}
+$\xi^T(t)$ は1つのガウス・ファクター $X_t$ の関数として
+\begin{equation}
+  \xi^T(t) = \xi^T(0)\exp\Bigl(\omega e^{-k_1(T-t)}X_t - \frac{\omega^2}{2}e^{-2k_1(T-t)}\E[X_t^2]\Bigr)
+  \label{eq:one-factor}
+\end{equation}
+と書ける．ここで $X_t$ は Ornstein--Uhlenbeck（OU）過程
+\[
+  X_t = \int_0^te^{-k_1(t-u)}\dd U_u,\qquad \dd X_t=-k_1X_t\,\dd t+\dd U_t,\qquad X_0=0,
+  \qquad \E[X_t^2]=\frac{1-e^{-2k_1t}}{2k_1}.
+\]
+\end{proposition}
+\begin{proof}
+対数正規 SDE の解は
+$\xi^T(t)=\xi^T(0)\exp\bigl(\int_0^t\omega e^{-k_1(T-u)}\dd U_u-\frac12\int_0^t\omega^2e^{-2k_1(T-u)}\dd u\bigr)$．
+$e^{-k_1(T-u)}=e^{-k_1(T-t)}e^{-k_1(t-u)}$ と分解すれば，確率積分は $\omega e^{-k_1(T-t)}X_t$，
+決定的な項は $\frac{\omega^2}{2}e^{-2k_1(T-t)}\int_0^te^{-2k_1(t-u)}\dd u=\frac{\omega^2}{2}e^{-2k_1(T-t)}\E[X_t^2]$ になる．
+\end{proof}
+
+\begin{keybox}[ポイント：指数減衰ボラティリティ $\Rightarrow$ マルコフ性]
+$\omega(\tau)$ を指数関数に選んだおかげで，\emph{フォワード分散曲線全体}が1つのガウス・ファクター $X_t$ の関数になる．
+シミュレーションでは $X_t$ がわかっていれば
+\[
+  X_{t+\delta}=e^{-k_1\delta}X_t+x_\delta,\qquad \E[x_\delta^2]=\frac{1-e^{-2k_1\delta}}{2k_1},\qquad
+  \E[X_{t+\delta}^2]=e^{-2k_1\delta}\E[X_t^2]+\frac{1-e^{-2k_1\delta}}{2k_1}
+\]
+で正確に1ステップ進め，式~\eqref{eq:one-factor} で時刻 $t+\delta$ の FV 曲線 $\xi^T(t+\delta)$ を再構成できる．
+\end{keybox}
+
+\subsection{2ファクター・モデル}
+vol of vol の期間構造をより柔軟に作るため，2つのファクターを使う：
+\begin{equation}
+  \boxed{\;\dd\xi^T = \omega\,\xi^T\bigl(e^{-k_1(T-t)}\dd U_t + \theta e^{-k_2(T-t)}\dd W_t\bigr),
+  \qquad \dd\langle U,W\rangle_t=\rho\,\dd t .\;}
+  \label{eq:two-factor-sde}
+\end{equation}
+同様の導出で
+\begin{multline}
+  \xi^T(t) = \xi^T(0)\exp\Bigl(\omega\bigl[e^{-k_1(T-t)}X_t+\theta e^{-k_2(T-t)}Y_t\bigr]\\
+  -\frac{\omega^2}{2}\bigl[e^{-2k_1(T-t)}\E[X_t^2]+\theta^2e^{-2k_2(T-t)}\E[Y_t^2]
+  +2\theta e^{-(k_1+k_2)(T-t)}\E[X_tY_t]\bigr]\Bigr)
+  \label{eq:two-factor}
+\end{multline}
+となる．ここで $X_t,Y_t$ はそれぞれ $U,W$ で駆動される平均回帰速度 $k_1,k_2$ の OU 過程である．
+1ステップの更新は
+\begin{align*}
+  X_{t+\delta}&=e^{-k_1\delta}X_t+x_\delta, &\E[X^2_{t+\delta}]&=e^{-2k_1\delta}\E[X_t^2]+\frac{1-e^{-2k_1\delta}}{2k_1},\\
+  Y_{t+\delta}&=e^{-k_2\delta}Y_t+y_\delta, &\E[Y^2_{t+\delta}]&=e^{-2k_2\delta}\E[Y_t^2]+\frac{1-e^{-2k_2\delta}}{2k_2},\\
+  &&\E[X_{t+\delta}Y_{t+\delta}]&=e^{-(k_1+k_2)\delta}\E[X_tY_t]+\rho\,\frac{1-e^{-(k_1+k_2)\delta}}{k_1+k_2}.
+\end{align*}
+右辺の第2項はそれぞれ $x_\delta$ の分散，$y_\delta$ の分散，$x_\delta$ と $y_\delta$ の共分散である．
+時刻0から出発して2つのガウス・ファクターをシミュレートするだけで，任意の将来時刻の FV 曲線を容易に生成できる．
+$k_1>k_2$ とし，$X_t$ を\emph{短期ファクター}，$Y_t$ を\emph{長期ファクター}と呼ぶ．
+
+\begin{exercise}
+$\E[X_tY_t]=\rho\,\dfrac{1-e^{-(k_1+k_2)t}}{k_1+k_2}$ を確かめ，上の更新式を導け．
+\end{exercise}
+
+\subsection{離散テナー構造と $N$ ファクター・モデル}
+すべての瞬間フォワード分散をモデル化する代わりに，Libor マーケット・モデルと同様に\emph{テナー構造}を設定し，
+離散区間のフォワード分散をモデル化することもできる．
+金利の世界では，フォワード Libor が実際にオプションの原資産であることが動機だった．
+ここでの動機は，\emph{与えられた時間スケールのスキューを制御したい}ことである．
+
+今日 $t_0$ から始まる等間隔の日付 $T_i=t_0+i\Delta$ を定め，
+\[
+  \xi^i(t) = V^{t_0+i\Delta,\;t_0+(i+1)\Delta}_t,\qquad t\le t_0+i\Delta,
+\]
+を区間 $[T_i,T_{i+1}]$ の FV の時刻 $t$ での値とする．$\xi^i(t)$ は $t=T_i$ まで確率過程であり，
+$t$ が $T_i$ に達すると，区間 $[t,t+\Delta]$ の VS 分散が確定し $\xi^i(T_i)$ に等しくなる．
+連続版と同じように
+\begin{multline}
+  \xi^i(t) = \xi^i(0)\exp\Bigl(\omega\bigl[e^{-k_1(T_i-t)}X_t+\theta e^{-k_2(T_i-t)}Y_t\bigr]\\
+  -\frac{\omega^2}{2}\bigl[e^{-2k_1(T_i-t)}\E[X_t^2]+\theta^2e^{-2k_2(T_i-t)}\E[Y_t^2]
+  +2\theta e^{-(k_1+k_2)(T_i-t)}\E[X_tY_t]\bigr]\Bigr)
+  \label{eq:discrete}
+\end{multline}
+とモデル化する．Libor マーケット・モデルを思わせる設定だが，フォワード分散のキャップ／フロアやスワプションの
+市場価格はまだ存在しないので，$\xi^i$ のボラティリティと相関をキャリブレーションする対象がない．
+
+\paragraph{$N$ ファクター・モデル．}
+一般には
+\[
+  \xi^i(t)=\xi^i(0)\,e^{\omega_iZ_t^i-\frac{\omega_i^2t}{2}}
+\]
+と書け，$\omega_i$ と相関 $\rho(Z^i,Z^j)$ は自由に選べる．後で，$\omega_i=\omega$（定数）とし，相関構造を
+\begin{equation}
+  \rho(Z^i,Z^j) = \theta\rho_0 + (1-\theta)\beta^{|j-i|},\qquad \theta,\rho_0,\beta\in[0,1]
+\end{equation}
+とした $N$ ファクター・モデルと比較する．$N$ ファクター・モデルでは満期 $T$ のオプションを価格付けするとき
+ファクター数が $T$ に比例するので，計算時間は $T^2$ で増える．
+
+\newpage
+\section{スポットのダイナミクスの指定}
+
+\subsection{連続版：単純だがスキューを制御できない}
+式~\eqref{eq:two-factor} の瞬間フォワード分散のダイナミクスを使って，原資産に対数正規のダイナミクス
+\[
+  \dd S=(r-q)S\,\dd t+\sqrt{\xi^t(t)}\,S\,\dd Z_t
+\]
+を与えることもできる（$Z$ と $U$，$W$ の相関をそれぞれ $\rho_{SX},\rho_{SY}$ とする）．
+これは標準的なモデルと比べて，(1) 2ファクターであり，(2) 構成上 VS ボラティリティの期間構造に
+キャリブレーションされている，という違いを持つ確率ボラティリティ・モデルである．
+しかしこのモデルでは，フォワード・スキューの水準は $\rho_{SX},\rho_{SY},\rho,\omega,k_1,k_2,\theta$ で決まってしまい，
+標準的な確率ボラティリティ・モデルと同様に\emph{別個に制御する手段がない}．
+
+\subsection{離散版：フォワード・スキューを制御する}
+ここで目標を達成する．離散テナー構造と式~\eqref{eq:discrete} のダイナミクスを使い，
+フォワード・スキュー，言い換えれば\emph{時間スケール $\Delta$ でのスポット過程の歪度}を制御する．
+
+時刻 $t=T_i$ には満期 $T_i+\Delta$ の VS ボラティリティ $\hs_\VS=\sqrt{\xi^i(T_i)}$ がわかっている．
+区間 $[T_i,T_i+\Delta]$ のスポット過程を指定するため，さらに2つの仮定をおく．
+\begin{enumerate}
+  \item \textbf{区間内でスポット過程は斉次}：$S_{T_i+\Delta}/S_{T_i}$ の分布は $S_{T_i}$ によらない．
+        これにより満期 $\Delta$ のスキューがスポットの水準と無関係になり，
+        \emph{短期フォワード・スキューとスポット／ボラティリティ相関が切り離される}．
+        期間 $\Delta$ のクリケの価格はスポット／ボラティリティ相関の水準に依存しなくなる．
+  \item \textbf{満期 $T_i+\Delta$ の ATMF スキュー $(\dd\hs_K/\dd\ln K)|_F$ は $\hs_\VS$（または $\hs_\ATMF$）の決定的関数}：
+        本論文では定数とするか，$\hs_\ATMF$ に比例させる．他の関数形も容易に組み込める．
+\end{enumerate}
+
+これらを満たす過程は多数ある．スポットの過程を $\xi^j$（$j>i$）とも相関させる必要があることに注意する．
+Lévy 過程（特に従属化したブラウン運動で表せるもの：分散ガンマ，NIG など）を使うこともできるが，
+論文では CEV 型の局所ボラティリティを採用する：区間 $[T_i,T_i+\Delta]$ で
+\begin{equation}
+  \boxed{\;\dd S=(r_t-q_t)S\,\dd t+\sigma_0\left(\frac{S}{S_{T_i}}\right)^{1-\beta}S\,\dd Z_t\;}
+  \label{eq:cev}
+\end{equation}
+ここで $\sigma_0(\hs_\VS)$，$\beta(\hs_\VS)$ は $\hs_\VS=\sqrt{\xi^i(T_i)}$ の関数で，
+満期 $T_i+\Delta$ の VS ボラティリティが $\hs_\VS$ になり，ATMF スキューの条件が満たされるようにキャリブレーションする．
+$r_t,q_t$ はそれぞれ金利と，配当利回りを含むレポである．
+
+\begin{intuition}[なぜ $S/S_{T_i}$ なのか]
+局所ボラティリティを $S/S_{T_i}$（区間の始点で正規化したスポット）の関数にしているので，区間内のリターンの分布は
+$S_{T_i}$ の水準によらない（斉次性）．区間 $\Delta$ でのスキューは，その区間内の「局所ボラティリティの傾き」
+（$\beta$）だけで決まり，それとは独立に，区間をまたぐボラティリティの動き（$\xi^i$ のダイナミクス）と
+スポットとの相関は $\rho_{SX},\rho_{SY}$ で決まる．こうして「短期スキュー」と「スポット／ボラティリティ相関」が分離される．
+\end{intuition}
+
+\begin{remark}[$\sigma_0,\beta$ の大きさの目安]
+短期では，局所ボラティリティ $\sigma_{\mathrm{loc}}(S)=\sigma_0(S/S_{T_i})^{1-\beta}$ に対し，
+IV のスキューは局所ボラティリティの傾きのほぼ半分（2倍則の裏返し）なので
+\[
+  \frac{\dd\hs}{\dd\ln K}\bigg|_F\approx\frac12\,\frac{\dd\sigma_{\mathrm{loc}}}{\dd\ln S}=\frac{(1-\beta)\sigma_0}{2}.
+\]
+95–105\% スキュー5\%（$\dd\hs/\dd\ln K=-0.5$）を一定に保つには $(\beta-1)\sigma_0\approx1$，
+すなわち $\beta\approx1+1/\sigma_0$ となる．ボラティリティが低いほど $\beta$ は大きくなり，
+例えば $\sigma_0=5\%$ で $\beta\approx21$ になる．論文 図3（$\sigma_0$ と $\beta$ を $\hs_\VS$ の関数として描いたもの）
+の $\beta$ が0〜25程度の範囲にあることと整合的である．
+\end{remark}
+
+この仕様は，例えば ATM 付近のスマイルの凸性を制御するように変えることもできる（為替や金利で重要）．
+論文ではスキューに限定する．
+
+\subsection{価格付け方程式}
+これでモデルと価格付けアルゴリズムが完全に決まった．$i_0(t)$ を $t\in[T_{i_0},T_{i_0}+\Delta)$ となる添字とすると，
+一般形は
+\begin{multline}
+  \pd{P}{t}+(r_t-q_t)S\pd{P}{S}+\frac{\sigma(S_{T_{i_0}},\xi^{i_0},S)^2}{2}S^2\pdd{P}{S}\\
+  +\frac12\sum_{i,j>i_0}\rho_{ij}\omega_i\omega_j\xi^i\xi^j\pdc{P}{\xi^i}{\xi^j}
+  +\sum_{i>i_0}\rho_{Si}\omega_i\,\sigma(S_{T_{i_0}},\xi^{i_0},S)\,S\,\xi^i\pdc{P}{S}{\xi^i}=rP .
+\end{multline}
+$\omega_i$ は $\xi^i$ のボラティリティ，$\rho_{ij}$ はそれらの相関である．$N$ ファクター・モデルでは
+$\omega_i=\omega$，$\rho_{ij}=\rho(Z^i,Z^j)$ である．2ファクター・モデルでは $\xi^i$ の動きは $X,Y$ で駆動されるので，
+より経済的に
+\begin{multline}
+  \pd{P}{t}+(r_t-q_t)S\pd{P}{S}-k_1X\pd{P}{X}-k_2Y\pd{P}{Y}+\frac{\sigma(\cdot,S)^2}{2}S^2\pdd{P}{S}\\
+  +\frac12\left(\pdd{P}{X}+\pdd{P}{Y}+2\rho\pdc{P}{X}{Y}\right)
+  +\sigma(\cdot,S)\,S\left(\rho_{SX}\pdc{P}{S}{X}+\rho_{SY}\pdc{P}{S}{Y}\right)=rP
+  \label{eq:two-factor-pde}
+\end{multline}
+と書ける．ここで $\sigma(\cdot,S)\equiv\sigma\bigl(S_{T_{i_0}},\xi^{i_0}(X_{T_{i_0}},Y_{T_{i_0}}),S\bigr)$ である．
+$X,Y$ 自体は単位ボラティリティの OU 過程なので，$\theta$ は2階微分の係数には現れず，$\xi^i$ が $Y$ に依存する仕方（式~\eqref{eq:discrete}）を通してだけ入ることに注意する．
+
+\begin{exercise}
+状態変数 $(S,X,Y)$ と，各区間の始点で記憶する $(S_{T_{i_0}},X_{T_{i_0}},Y_{T_{i_0}})$ を使うと，
+このモデルが（拡大した状態空間で）マルコフであることを説明せよ．モンテカルロ法で価格付けする手順を書け．
+\end{exercise}
+
+\newpage
+\section{パラメータの設定と性質}
+以下では2ファクター・モデルに集中し，時間スケールを $\Delta=1$か月 とする．
+構成上，モデルは時刻 $t_0$ ですべての満期 $t_0+i\Delta$ の FV 曲線にキャリブレーションされている．
+次の順に指定する：
+\begin{enumerate}
+  \item $k_1,k_2,\omega,\rho,\theta$（VS ボラティリティのダイナミクス），
+  \item ATMF スキューの値（短期フォワード・スキュー），
+  \item $\rho_{SX},\rho_{SY}$（スポットと短期・長期ファクターの相関）．
+\end{enumerate}
+
+\subsection{VS ボラティリティのダイナミクス：vol of vol の期間構造}
+価格がボラティリティの非常に非線形な関数であるオプションを価格付けしたい．
+オプションの満期に向かって時間が進むと，感応度を持つボラティリティの満期も短くなる．
+したがって vol of vol の期間構造（ATMF でも VS でも）を制御できる必要がある．
+この枠組みでは VS ボラティリティで考えるのが自然で，そのダイナミクスは $k_1,k_2,\omega,\rho,\theta$ で決まる．
+フォワード ATM ボラティリティや VS ボラティリティのオプションの活発な市場はまだないので，
+これらのパラメータは市場価格にはキャリブレーションできない．
+歴史的に観測される IV のボラティリティと比べて，vol of vol の水準と期間構造が\emph{十分保守的}になるように選ぶ必要がある．
+（ナポレオンやリバース・クリケを扱うディーラーは，通常ボラティリティについて負のガンマのポジションを積み上げる．
+理想的には，vol of vol の期間構造を bid 用と offer 用に分けて使うべきである．）
+
+論文で選ばれた値は
+\begin{equation}
+  \omega=2.827,\quad\rho=0,\quad\theta=30\%,\quad k_1=6\ (2\text{か月}),\quad k_2=0.25\ (4\text{年}).
+  \label{eq:params}
+\end{equation}
+
+\paragraph{VS ボラティリティのボラティリティ（1次近似）．}
+フラットな初期 VS 曲線のもとで，時刻 $t$ における残存 $\tau$ の VS 分散は
+$V^{t,t+\tau}_t=\frac1\tau\int_t^{t+\tau}\xi^u(t)\,\dd u$ である．$\omega$ について1次で
+$\ln\xi^u(t)\approx\mathrm{const}+\omega\bigl[e^{-k_1(u-t)}X_t+\theta e^{-k_2(u-t)}Y_t\bigr]$ だから
+\[
+  \ln V^{t,t+\tau}_t \approx \mathrm{const}+\omega\bigl[a_1(\tau)X_t+\theta a_2(\tau)Y_t\bigr],\qquad
+  a_i(\tau)=\frac{1-e^{-k_i\tau}}{k_i\tau}.
+\]
+VS \emph{ボラティリティ} $\hs_\VS=\sqrt V$ の対数の分散は，分散の対数の分散の $1/4$ である．
+よって，ごく短い観測期間で測った残存 $\tau$ の VS ボラティリティの（瞬間的な）ボラティリティは
+\begin{equation}
+  \mathrm{vol}\bigl(\hs_\VS(\tau)\bigr) \approx \frac{\omega}{2}\sqrt{a_1(\tau)^2+\theta^2a_2(\tau)^2+2\rho\theta\,a_1(\tau)a_2(\tau)} .
+  \label{eq:volvol-inst}
+\end{equation}
+観測期間 $h$ で測る（時刻 $0$ と $h$ の残存 $\tau$ の VS ボラティリティの対数差の標準偏差を $\sqrt h$ で割る）場合は，
+$X_h,Y_h$ の分散が $h$ より小さくなるので
+\begin{equation}
+  \mathrm{vol}_h\bigl(\hs_\VS(\tau)\bigr) \approx \frac{\omega}{2\sqrt h}
+  \sqrt{a_1^2\,\frac{1-e^{-2k_1h}}{2k_1}+\theta^2a_2^2\,\frac{1-e^{-2k_2h}}{2k_2}+2\rho\theta a_1a_2\,\frac{1-e^{-(k_1+k_2)h}}{k_1+k_2}} .
+  \label{eq:volvol-h}
+\end{equation}
+式~\eqref{eq:volvol-inst} にパラメータ~\eqref{eq:params} を入れると，
+1か月物の VS ボラティリティで約119\%，1年物で約44\%，5年物で約25\%となり，
+論文の「1か月の観測で1か月物 VS ボラティリティの vol of vol が約120\%，1年物で45\%，5年物で25\%」という値を再現する．
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  declare function={
+    aone(\t)=(1-exp(-6*\t))/(6*\t);
+    atwo(\t)=(1-exp(-0.25*\t))/(0.25*\t);
+  }]
+\begin{axis}[width=0.8\textwidth,height=6.5cm,
+  xlabel={VS ボラティリティの満期 $\tau$（か月）},ylabel={VS ボラティリティのボラティリティ（\%）},
+  xmin=0,xmax=60,ymin=0,ymax=140,grid=major,legend pos=north east,legend cell align=left]
+  \addplot[blue,thick,domain=1:60,samples=120]
+    {100*1.4135*sqrt(aone(x/12)^2+0.09*atwo(x/12)^2)};
+  \addlegendentry{瞬間的（式~\eqref{eq:volvol-inst}）}
+  \addplot[red,thick,dashed,domain=1:60,samples=120]
+    {100*1.4135*sqrt(aone(x/12)^2*(1-exp(-12))/12+0.09*atwo(x/12)^2*(1-exp(-0.5))/0.5)};
+  \addlegendentry{観測期間1年（式~\eqref{eq:volvol-h}）}
+\end{axis}
+\end{tikzpicture}
+\caption{2ファクター・モデル（パラメータ~\eqref{eq:params}，$\rho=0$）の VS ボラティリティの
+vol of vol の期間構造（$\omega$ について1次の近似）．短期の VS ボラティリティほど大きく動く．
+平均回帰のため，長い観測期間で測るとボラティリティは小さくなる．}
+\label{fig:volvol}
+\end{figure}
+
+\paragraph{2ファクター・モデルと $N$ ファクター・モデルの比較．}
+$N$ ファクター・モデルのパラメータを
+\[
+  \sigma=240\%,\quad\theta=40\%,\quad\rho_0=5\%,\quad\beta=10\%
+\]
+とすると，観測期間1か月では2ファクター・モデルの期間構造に一致する（論文 図1）．
+しかし観測期間を1年にすると，両者は大きく異なる（論文 図2）：
+\begin{itemize}
+  \item \textbf{2ファクター}：ドライバーの平均回帰性のため，測定する時間スケールが長くなると vol of vol は\emph{減少}する．
+  \item \textbf{$N$ ファクター}：逆に\emph{増加}する．フォワード分散が対数正規だからである
+        （フォワード分散が正規なら期間構造は変わらない）．
+\end{itemize}
+つまり両モデルは「1か月後に観測される VS 分散」のオプションには似た価格をつけるが，
+「1年後に観測される VS 分散」のオプションには異なる価格をつける．
+
+\subsection{短期フォワード・スキューの設定}
+$\sigma_0$ と $\beta$ の $\hs_\VS$ への依存性を，1か月 ATMF スキューが一定値（例えば5\%）になるようにキャリブレーションする．
+局所的な微分の代わりに95–105\%スキュー
+\[
+  \hs_{95\%}-\hs_{105\%}\approx-\frac1{10}\frac{\dd\hs_K}{\dd\ln K}\bigg|_F
+\]
+を使う．これで関数 $\sigma_0(\hs_\VS)$，$\beta(\hs_\VS)$ が定まる．キャリブレーションは数値的に容易で，
+解析的近似も使える（Zhou 2003）．必要なら区間 $[T_i,T_i+\Delta]$ ごとに個別にキャリブレーションしてもよい．
+典型的には，最初の区間だけ短期バニラ・スキューに合わせて個別にキャリブレーションし，それ以外の区間は共通にする．
+
+95–105\%スキューの水準はトレーダーが選んでもよいし，期間 $\Delta$（ここでは1か月）の
+\emph{コール・スプレッド・クリケ}の市場価格に合うように選んでもよい．
+
+\subsection{スポットと短期・長期ファクターの相関：期間スキュー}
+$X$ と $Y$ は相関 $\rho$ を持つので，$\rho_{SX}$ と $\rho_{SY}$ は独立には選べない．
+（相関行列が半正定値であるために）次のようにパラメータ化する：
+\begin{equation}
+  \rho_{SY}=\rho_{SX}\,\rho+\chi\sqrt{1-\rho_{SX}^2}\sqrt{1-\rho^2},\qquad\chi\in[-1,1].
+\end{equation}
+$\rho_{SX},\rho_{SY}$ は，スポットと短期・長期 VS ボラティリティの相関と，
+バニラの\emph{スキューの期間構造}の両方を制御する．これらはトレーダーが選んでもよいし，
+$\Delta$ より長い期間のコール・スプレッド・クリケの価格や，対象オプションの満期のバニラ・スキューにキャリブレーションしてもよい．
+
+\newpage
+\section{期間スキューの近似公式}
+モデルがどのようにスキューを生み出すかを明らかにするため，VS ボラティリティの期間構造がフラットな場合に，
+ATMF スキューを満期の関数として，$\omega$ と時間スケール $\Delta$ でのスキュー $\Skew_\Delta$ の両方について1次で求める．
+
+\subsection{導出}
+満期 $T=N\Delta$ とし，$\ln(S_T/F_T)=\sum_{i=1}^Nr_i$，
+\[
+  r_i = \ln\frac{S_{i\Delta}}{F_{i\Delta}}-\ln\frac{S_{(i-1)\Delta}}{F_{(i-1)\Delta}}
+\]
+とする（以下添字を $0$ から $N-1$ に振り直し，$r_i$ を区間 $[T_i,T_i+\Delta]$ のリターンとする）．
+リターンは独立ではないが\emph{無相関}である．$\Delta$ が小さく，$\E[r_i]$ のドリフト項がランダム項に比べて無視できるとする．
+$\xi$ を時刻0での（フラットな）分散の値とする．
+
+\paragraph{2次モーメント．}
+$\mathcal S_\Delta$ と $\omega$ について0次で
+\[
+  M_2^T=\E\Bigl[\Bigl(\sum_ir_i\Bigr)^2\Bigr]=N\xi\Delta .
+\]
+
+\paragraph{3次モーメント．}
+\[
+  M_3^T=\E\Bigl[\Bigl(\sum_ir_i\Bigr)^3\Bigr]=\sum_i\E[r_i^3]+3\sum_{j>i}\E[r_ir_j^2].
+\]
+（$j>i$ の $\E[r_i^2r_j]$ や，相異なる3つの添字の項は，最後のリターンの条件付き期待値がゼロなので消える．）
+$\Delta$ について最低次，$\omega$ と $\mathcal S_\Delta$ について1次で次の近似を使う：
+\[
+  \E_{T_j}[r_j^2]=\Delta\,\xi^j(T_j),\qquad
+  r_i\approx\sqrt{\xi^i(T_i)}\int_{T_i}^{T_i+\Delta}\dd Z_t,
+\]
+\[
+  \xi^j(T_j)\approx\xi\Bigl(1+\omega\int_0^{T_j}\bigl[e^{-k_1(T_j-u)}\dd U_u+\theta e^{-k_2(T_j-u)}\dd W_u\bigr]\Bigr).
+\]
+すると
+\[
+  \E[r_ir_j^2]=\Delta\,\E[r_i\,\xi^j(T_j)]
+  \approx\Delta\,\omega\,\xi^{3/2}\Bigl[\rho_{SX}\int_{T_i}^{T_{i+1}}e^{-k_1(T_j-u)}\dd u
+  +\theta\rho_{SY}\int_{T_i}^{T_{i+1}}e^{-k_2(T_j-u)}\dd u\Bigr].
+\]
+$\int_{T_i}^{T_{i+1}}e^{-k(T_j-u)}\dd u=e^{-k(j-i-1)\Delta}\,\dfrac{1-e^{-k\Delta}}{k}$ で，
+$\tau=j-i$ を満たす組 $(i,j)$ は $N-\tau$ 個あるから
+\[
+  \sum_{j>i}\int_{T_i}^{T_{i+1}}e^{-k(T_j-u)}\dd u
+  =\frac{1-e^{-k\Delta}}{k}\sum_{\tau=1}^{N-1}(N-\tau)e^{-(\tau-1)k\Delta}
+  =\Delta N^2\,\zeta(k\Delta,N),
+\]
+\begin{equation}
+  \zeta(x,N)=\frac{1-e^{-x}}{x}\,\frac{\sum_{\tau=1}^{N-1}(N-\tau)e^{-(\tau-1)x}}{N^2}
+  =\frac{(N-1)-Ne^{-x}+e^{-Nx}}{x\,(1-e^{-x})\,N^2}.
+  \label{eq:zeta}
+\end{equation}
+（最後の等式は等比級数の和の公式から得られる．演習問題とする．）
+
+一方，短期スキューを分散の水準によらない一定値に設定したので，式~\eqref{eq:backus} より $r_i$ の歪度は一定値 $\mathcal S_\Delta$ であり
+\[
+  \sum_i\E[r_i^3]=\mathcal S_\Delta\sum_i\bigl(\Delta\xi^i(T_i)\bigr)^{3/2}\approx N\mathcal S_\Delta(\xi\Delta)^{3/2}.
+\]
+まとめると
+\[
+  M_3^T = N\mathcal S_\Delta(\xi\Delta)^{3/2}
+  +3\omega\,\xi^{3/2}\Delta^2N^2\bigl[\rho_{SX}\zeta(k_1\Delta,N)+\theta\rho_{SY}\zeta(k_2\Delta,N)\bigr].
+\]
+
+\paragraph{歪度とスキュー．}
+$\mathcal S_T=M_3^T/(M_2^T)^{3/2}$ だから
+\[
+  \mathcal S_T=\frac{\mathcal S_\Delta}{\sqrt N}+3\omega\sqrt{N\Delta}\,\bigl[\rho_{SX}\zeta(k_1\Delta,N)+\theta\rho_{SY}\zeta(k_2\Delta,N)\bigr].
+\]
+式~\eqref{eq:backus} を $T=N\Delta$ と $T=\Delta$ に使えば，$\Skew_T=\mathcal S_T/(6\sqrt{N\Delta})$，
+$\Skew_\Delta=\mathcal S_\Delta/(6\sqrt\Delta)$ なので，最終的に
+
+\begin{keybox}[期間スキューの公式（$\Skew_\Delta$ と $\omega$ について1次）]
+\begin{equation}
+  \Skew_{N\Delta}=\underbrace{\frac{\Skew_\Delta}{N}}_{\text{内在的（intrinsic）}}
+  +\underbrace{\frac{\omega}{2}\bigl[\rho_{SX}\,\zeta(k_1\Delta,N)+\theta\rho_{SY}\,\zeta(k_2\Delta,N)\bigr]}_{\text{スポット／ボラティリティ相関}} .
+  \label{eq:term-skew}
+\end{equation}
+\end{keybox}
+
+\subsection{公式の読み方}
+この式は，満期 $T$ のスキューのうち，どれだけが
+\begin{itemize}
+  \item 時間スケール $\Delta$ でのスポット過程の\emph{内在的な歪度}から来ており，
+  \item どれだけが\emph{スポット／ボラティリティ相関}から来ているか
+\end{itemize}
+を明示する．
+\begin{itemize}
+  \item $\omega=0$ なら，スキューは独立増分の過程から期待される通り $1/T$ で減少する．
+  \item ボラティリティが確率的でスポットと相関していると，この挙動が変わる．
+        $N\Delta\gg1/k_1,1/k_2$ では $\zeta(x,N)\propto1/N$ となるので，やはり $\Skew_{N\Delta}\propto1/N$ となる．
+  \item $\rho_{SX},\rho_{SY}$ を使えば，スキューの期間構造を自然に制御できる．
+  \item $\Skew_\Delta$ の寄与は単調減少だが，相関の寄与は短い時間スケールでゼロから始まるので単調でない．
+        両者の相対的な大きさによって，スキューの期間構造は非単調になりうる．
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  declare function={
+    zeta(\x,\n)=((\n-1)-\n*exp(-\x)+exp(-\n*\x))/(\x*(1-exp(-\x))*\n^2);
+    corr(\n)=-0.1*1.4135*(-0.7*zeta(0.5,\n)+0.3*(-0.357)*zeta(0.25/12,\n))*100;
+  }]
+\begin{axis}[width=0.8\textwidth,height=7cm,
+  xlabel={満期（か月）},ylabel={95--105\% スキュー（\%）},
+  xmin=0,xmax=60,ymin=0,ymax=5.5,grid=major,legend pos=north east,legend cell align=left]
+  \addplot[black,very thick,domain=1:60,samples=60] {5/x+corr(x)};
+  \addlegendentry{合計（式~\eqref{eq:term-skew}）}
+  \addplot[blue,thick,dashed,domain=1:60,samples=60] {5/x};
+  \addlegendentry{内在的：$\Skew_\Delta/N$}
+  \addplot[red,thick,dotted,domain=1:60,samples=60] {corr(x)};
+  \addlegendentry{スポット／ボラティリティ相関}
+\end{axis}
+\end{tikzpicture}
+\caption{式~\eqref{eq:term-skew} による95–105\%スキューの期間構造と，その2つの寄与．
+$\Delta=1$か月，1か月 95–105\% スキュー5\%，$\omega=2.827$，$\rho=0$，$\theta=30\%$，$k_1=6$，$k_2=0.25$，
+$\rho_{SX}=-70\%$，$\rho_{SY}=-35.7\%$（$\chi=-50\%$）．
+3年物のスキューは約1.23\%で，論文の値1.25\%とよく合う．相関の寄与（点線）は満期0付近でゼロから立ち上がり，
+いったん大きくなってから減衰する．}
+\label{fig:term-skew}
+\end{figure}
+
+論文の図4は，このパラメータで近似式~\eqref{eq:term-skew} が実際の（数値計算した）スキューと非常によく合うことを示している．
+$\omega$ と $\Skew_\Delta$ はどちらも大きいにもかかわらず，一致は非常に良い．
+なお，ここではフラットな VS 期間構造を仮定したが，一般の場合も特に難しくない．
+
+\begin{exercise}
+式~\eqref{eq:zeta} の閉じた形を，$\sum_{j=0}^{N-2}(N-1-j)q^j=\dfrac{(N-1)-Nq+q^N}{(1-q)^2}$（$q=e^{-x}$）を示すことで導け．
+また $N\to\infty$ で $\zeta(x,N)\approx\dfrac{1}{x(1-e^{-x})N}$ となることを確かめよ．
+\end{exercise}
+\begin{exercise}
+図~\ref{fig:term-skew} のパラメータで，3年（$N=36$）のスキューを手計算で求めよ．
+（答え：$\zeta(0.5,36)\approx0.052$，$\zeta(0.0208,36)\approx0.386$，相関の寄与 $\approx1.09\%$，内在的寄与 $\approx0.14\%$．）
+\end{exercise}
+
+\newpage
+\section{価格付けの例}
+リバース・クリケ，ナポレオン，アキュムレーター，実現分散のコールをこのモデルで価格付けし，
+フォワード・スキュー，vol of vol，スポット／ボラティリティ相関の寄与を分析する．金利と配当利回りはゼロとする．
+
+\subsection{キャリブレーションの方針}
+価格を比較するには，モデル・パラメータをどうキャリブレーションするかを決める必要がある．
+バニラの静的ポジションで合理的にヘッジできる商品ならバニラ・スマイルにキャリブレーションするのが自然だが，
+ナポレオンやリバース・クリケのようにフォワード・ボラティリティとフォワード・スキューへの感応度が高い商品では，
+\emph{コール・スプレッド・クリケと ATM クリケ}にキャリブレーションする方が自然である．
+
+これらの商品は vol of vol にも非常に敏感である．通常，開始時点の価格は小さいが，IV が下がると大きく上がるように設計されている．
+分散のオプションの活発な市場はまだないので，vol of vol のパラメータには~\eqref{eq:params} の値を使う．
+\begin{itemize}
+  \item フォワード・スキューをオフにしない限り，一定の1か月95–105\%スキューは，3年物の95–105\% 1か月コール・スプレッド・クリケの価格が
+        一定値（vol of vol をオフにし1か月95–105\%スキューを5\%としたときの価格，191.6\%）になるようにキャリブレーションする．
+  \item どの場合も，フラットな VS ボラティリティの水準は，3年物1か月 ATM クリケの IV が20\%になるようにキャリブレーションする．
+  \item $\rho_{SX}=-70\%$，$\rho_{SY}=-35.7\%$（$\chi=-50\%$）．対応する期間スキューは図~\ref{fig:term-skew} の通り．
+\end{itemize}
+BS 価格に加え，次の3つを計算する：
+(a) 1か月フォワード・スキューのみオン（$\hs_{95\%}-\hs_{105\%}\neq0$，$\omega=0$），
+(b) vol of vol のみオン（$\hs_{95\%}-\hs_{105\%}=0$，$\omega\neq0$），
+(c) 両方オン（フル）．
+
+\begin{table}[htbp]
+\centering
+\caption{モデル価格（論文の表A）}
+\label{tab:A}
+\begin{tabular}{lccc}
+\toprule
+モデル & リバース・クリケ & ナポレオン & アキュムレーター\\
+\midrule
+Black--Scholes & 0.25\% & 2.10\% & 1.90\%\\
+フォワード・スキューあり & 0.56\% & 2.13\% & 4.32\%\\
+vol of vol あり & 2.92\% & 4.71\% & 1.90\%\\
+フル & 3.81\% & 4.45\% & 5.06\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{リバース・クリケ}
+大域的にフロアがあり局所的にキャップがあるクリケで，満期に1回だけ
+\[
+  \max\Bigl(0,\;C+\sum_{i=1}^Nr_i^-\Bigr),\qquad r_i^-=\min(r_i,0),
+\]
+を支払う．満期3年，リターンは月次（$N=36$），クーポン $C=50\%$．
+\begin{itemize}
+  \item BS 価格への補正は決して小さくない．最大の寄与は vol of vol である（0.25\% $\to$ 2.92\%）．
+        このオプションはナポレオンと同様，本質的にボラティリティのプットだから（第I論文 図1），vol of vol で高くなるのは当然である．
+  \item フォワード・スキューで価格が上がる理由：上の4つのケースではすべて，ATM クリケへのキャリブレーションにより
+        $\E[\sum_ir_i^-]$ が一定である．最後の期間を考えると，最終ペイオフは最後のリターンの関数として
+        コール・スプレッドであり，低い方の行使価格は $-C+\sum_{i<N}r_i^-$（負なら），高い方はゼロである．
+        フォワード・スキューをオンにすると，ATM 行使価格の IV はキャリブレーションで変わらないが，
+        低い行使価格の IV が上がるので，コール・スプレッドが高くなる．それ以前のリターンにも同じ議論が当てはまる．
+\end{itemize}
+
+\subsection{ナポレオン}
+満期3年，各年末に
+\[
+  \max\Bigl(0,\;C+\min_ir_i\Bigr)
+\]
+のクーポンを支払う．$r_i$ はその年の12個の月次リターン，$C=8\%$．
+\begin{itemize}
+  \item ここでも vol of vol が価格の大部分を説明する（2.10\% $\to$ 4.71\%）．
+  \item フォワード・スキューは大きな影響がないように見えるが，これは一般的ではない．その大きさと符号はクーポンの大きさに依存する．
+        ペイオフは最後のリターンの関数としてやはりコール・スプレッドだが，両方の行使価格が ATM より下にある．
+        また，リバース・クリケと違い，$\E[\min_ir_i]$ は4つのケースで一定ではない．
+\end{itemize}
+
+\subsection{アキュムレーター}
+満期3年で，36個の月次リターンの関数として1回だけ
+\[
+  \max\Bigl(0,\;\sum_{i=1}^N\max\bigl(\min(r_i,\mathrm{cap}),\mathrm{floor}\bigr)\Bigr),\qquad
+  \mathrm{floor}=-1\%,\ \mathrm{cap}=1\%
+\]
+を支払う（標準的な商品）．
+\begin{itemize}
+  \item 最大の寄与はフォワード・スキューである（1.90\% $\to$ 4.32\%）．
+  \item フォワード・スキューがないとき vol of vol をオンにしても価格は変わらない（1.90\%）が，フォワード・スキューがあるときは変わる（4.32\% $\to$ 5.06\%）．
+        理由：BS で両方の行使価格を同じボラティリティで評価すると，99–101\%の1か月コール・スプレッドのベガは無視できる．
+        しかし右下がりのスキューで評価すると，コール・スプレッドはボラティリティのシフトに対して\emph{正の凸性}を獲得する．
+\end{itemize}
+
+\subsection{スポット／ボラティリティ相関の効果：短期フォワード・スキューの切り離し}
+標準的な確率ボラティリティ・モデルでは，スポット／ボラティリティ相関を変えるとフォワード・スキューが変わり，クリケの価格が変わる．
+このモデルでは，式~\eqref{eq:cev} のスポット・ダイナミクスの仕様により，相関を変えても1か月クリケの価値は変わらず，
+\emph{期間スキューだけが変わる}．
+
+上の価格は $\rho_{SX}=-70\%$，$\rho_{SY}=-35.7\%$ で計算した（3年の95–105\%スキューは1.25\%）．
+相関を半分にすると（$\rho_{SX}=-35\%$，$\rho_{SY}=-18\%$，$\chi=-19.2\%$），3年スキューは0.75\%とほぼ半分になる．
+1か月 ATM コールの3年クリケの IV は20\%のまま，95–105\% 1か月コール・スプレッド・クリケの価格も191.6\%のままである．
+新しい価格を表~\ref{tab:B} の1行目に示す．表~\ref{tab:A} の4行目との差は，クリケ価格などすべてを固定したまま，
+\emph{期間スキューの影響だけ}を測っている．相関の負の度合いが小さくなると価格が下がるのは，
+BS のベガをスポットの関数として見たときの形（第I論文 図1右：スポットが下がるとベガを買い戻す）と整合的である．
+
+\begin{table}[htbp]
+\centering
+\caption{モデル価格（論文の表B）}
+\label{tab:B}
+\begin{tabular}{lccc}
+\toprule
+モデル & リバース・クリケ & ナポレオン & アキュムレーター\\
+\midrule
+フル -- 相関を半分 & 3.10\% & 4.01\% & 5.04\%\\
+フル -- 比例スキュー & 3.05\% & 4.30\% & 4.15\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{短期スキューについて別の仮定をおく}
+異なる短期スキューのモデルが価格をどう変えるかを見る．今度は $\sigma_0(\hs_\VS)$，$\beta(\hs_\VS)$ を，
+満期 $\Delta$ の95–105\%スキューが一定ではなく，満期 $\Delta$ の ATMF ボラティリティに\emph{比例}するようにキャリブレーションする
+（第I部で見た実証的事実に合わせた仕様である）．
+比例係数は，1か月95–105\%コール・スプレッドの3年クリケが以前と同じ価値になるよう決め，
+フラットな VS ボラティリティは，やはり1か月 ATM コールの3年クリケの IV が20\%になるよう選ぶ．
+結果は表~\ref{tab:B} の2行目である．
+
+アキュムレーターがかなり安くなる（5.06\% $\to$ 4.15\%）．BS で，スキューを ATM ボラティリティに比例させたまま
+対称なコール・スプレッドの価値を ATM ボラティリティの関数として見ると，\emph{ほぼ線形}である．
+ボラティリティを平行シフトする場合（凸関数になる）とは対照的である．これが，一定スキューの場合に比べて
+vol of vol の影響がずっと小さい理由を示唆している．
+
+\subsection{実現分散のオプション}
+満期に
+\[
+  \frac{1}{2\hs_K}\bigl(\sigma_h^2-\hs_K^2\bigr)^+
+\]
+を支払うコール・オプションを考える．$\hs_K$ は行使価格（ボラティリティ単位），$\sigma_h^2$ は日次対数リターンで測った年率実現分散である．
+1年に等間隔で250回観測するとする．
+（$\frac{1}{2\hs_K}$ の規格化により，ペイオフは ATM 付近でおよそ実現ボラティリティのコール $(\sigma_h-\hs_K)^+$ に近くなる．）
+
+$\sigma_h^2$ の分布の分散には2つの源泉がある：
+\begin{enumerate}
+  \item VS 分散のダイナミクス，
+  \item 観測が\emph{離散的}であること．VS 分散が静的な場合はこれが唯一の寄与で，スポットのリターンの分布，特に尖度で決まる．
+        尖度は短期スマイルに関する仮定，このモデルでは $\beta$ の値に依存する．一般の場合，満期の短いオプションに最も顕著に効く．
+\end{enumerate}
+価格は，金利とレポをゼロとした BS 式によるインプライド・ボラティリティで表す．原資産はオプション満期の VS 分散で，
+その初期値は価格付け日に観測される VS 期間構造で与えられる．
+
+このモデルでは日次リターンは式~\eqref{eq:cev} の確率局所ボラティリティから生成される．その条件付き尖度は，
+短期スキューを制御するのに使うパラメータ $\beta$ の関数である．したがって分散のオプションの価格は，
+時間スケール $\Delta$ でのスキューに関する仮定に依存する．
+論文の図6は，VS ボラティリティの期間構造をフラット20\%，相関は上と同じ（$\rho_{SX}=-70\%$，$\rho_{SY}=-35.7\%$）として，
+$\hs_{95\%}-\hs_{105\%}=5\%$ と $0\%$ の2ケースについて分散コールの IV を示している．
+\begin{itemize}
+  \item フォワード・スキューの仮定はリターンの分布に大きく影響し，分散オプションの価格，特に短期のものに効く．
+  \item グラフの最短満期は1か月（20営業日）．$\Delta=1$か月 なので，このとき $\sigma_h^2$ の分布は $\xi^i$ のダイナミクスに依存せず，$\beta$ だけで決まる．
+  \item このモデルでは，$\Delta$ より短い満期の VS ボラティリティも凍結されているわけではない．
+        そのダイナミクスは式~\eqref{eq:discrete} ではなく $\beta$ の値で決まる．
+\end{itemize}
+
+\paragraph{$N$ ファクター・モデルとの比較．}
+図~\ref{fig:volvol} で見たように，2ファクターと $N$ ファクターでは，VS ボラティリティのダイナミクスは短期では似ているが，
+長い観測期間では異なる．同じ分散オプションを $N$ ファクター・モデルで価格付けする（フォワード分散のダイナミクスのパラメータは
+論文 図1・2と同じ，フォワード・スキューなし，比較のためスポットとフォワード分散の相関はゼロ）と（論文 図7）：
+\begin{itemize}
+  \item $\Delta=1$か月 なので，最短満期（20日）では両モデルの IV は一致する．
+  \item より長い満期では $N$ ファクター・モデルの IV の方が高い．長い観測期間ではフォワード分散の vol of vol が
+        $N$ ファクター・モデルの方が大きいことと整合的である．
+\end{itemize}
+最後に，上で論じた効果に加えて，分散コールの価格は VS ヘッジの bid/offer スプレッドを考慮して調整する必要がある．
+これは vol of vol の水準をシフトすることで近似的に取り込める（Leland 1985 の取引コストの議論と同様）．
+
+\newpage
+\section{第II部のまとめと展望}
+\begin{summarybox}[Smile Dynamics II の結論]
+\begin{enumerate}[leftmargin=1.5em]
+  \item よく使われる確率ボラティリティやジャンプ／Lévy モデルとは対照的に，提案モデルは
+        \begin{itemize}
+          \item vol of vol の期間構造，
+          \item 短期スキュー，
+          \item スポットとボラティリティの相関
+        \end{itemize}
+        を\emph{独立に}制御する柔軟性を持つ．
+  \item 一般のエキゾチックと，分散やボラティリティのオプションを\emph{整合的に}価格付けする．
+  \item そのために，時間スケール $\Delta$ を選び，満期 $\Delta$ のフォワード・スキューがボラティリティの水準にどう依存するかを指定し，
+        VS 分散のダイナミクスをモデル化する．
+  \item モデルは短期バニラ・スキュー，長期バニラ・スキュー，ATM クリケ，期間 $\Delta$ のコール・スプレッド・クリケに
+        同時にキャリブレーションでき，しかもフォワード分散のダイナミクスと，短期フォワード・スキューのボラティリティ依存性は自由に指定できる．
+  \item 短期フォワード・スキューを直接制御することで，$\ln S_T$ の分布の歪度のうち，短い時間スケールでの過程の内在的な歪度から来る部分と，
+        スポット／ボラティリティ相関から来る部分の比率を調整できる．この扱いこそが，3つの効果を正確に捉えるモデルの設計に不可欠である．
+\end{enumerate}
+\end{summarybox}
+
+\paragraph{未解決の問題（論文で挙げられているもの）．}
+\begin{itemize}
+  \item 時間スケール $\Delta$ の選び方は，ナポレオンやリバース・クリケには自然だが，分散オプションなどにはより恣意的である．
+        バニラのスキューやクリケのインプライド・フォワード・スキューなどの特徴を保ったまま，異なる $\Delta$ の間でパラメータを
+        対応させるスケーリング関係があると有用だろう．
+  \item フォワード分散のキャップ／フロア／スワプションの市場価格はまだないので，フォワード分散のダイナミクスのパラメータを選ぶことは
+        \emph{トレーディング上の判断}である．著者は，ボラティリティや分散のオプションの流動性が高まり，
+        「vol of vol のスマイル」を取引できる日が来ることを期待して論文を締めくくっている．
+\end{itemize}
+
+\paragraph{その後の発展（補足）．}
+第II論文の連続版（フォワード分散を2つの OU ファクターで駆動するモデル）は，今日「Bergomi モデル」あるいは
+「2ファクター・フォワード分散モデル」として知られ，Bergomi の著書 \emph{Stochastic Volatility Modeling}（2016）で詳しく展開されている．
+そこでは，本ノートで扱ったスキューの期間構造，Skew Stickiness Ratio（SSR），vol of vol の期間構造といった概念が体系化されている．
+また，フォワード分散を直接モデル化するという発想は，ラフ・ボラティリティ（rough Bergomi モデル，Bayer--Friz--Gatheral 2016）
+にも引き継がれている．そこでは指数減衰カーネル $e^{-k(T-t)}$ の代わりにべき乗カーネル $(T-t)^{H-1/2}$ を使い，
+短期スキューのべき乗則的な爆発を再現する．
+
+\newpage
+%=====================================================================
+\appendix
+\section{付録：講義全体の要点}
+%=====================================================================
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\footnotesize\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}llll@{}}
+\toprule
+ & 局所ボラティリティ & Heston（1ファクター SV） & ジャンプ／Lévy \\
+\midrule
+今日のスマイル & 厳密にフィット & 近似的 & 近似的 \\
+フォワード・スマイル & 日付・スポットに強く依存 & より凸，長期で収束 & 今日のスマイルと同一 \\
+スキューの減衰 & ― & 長期で $1/T$ & $1/T$（速すぎる） \\
+短期スキューと ATM の関係 & ― & $\propto1/\hs_\ATM$ & $\propto1/\hs_\ATM$（時間変更版） \\
+SSR & 2 & 短期2／長期1 & 0 \\
+VS vs LS & $\hs_\VS=\hs_\LS$ & $\hs_\VS=\hs_\LS$ & $\hs_\VS<\hs_\LS$ \\
+主な問題 & ダイナミクスがスポットのみ & vol of vol を2倍に過大評価 & 短期スキュー過大 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\bigskip
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{p{4.5cm}p{9.5cm}}
+\toprule
+\multicolumn{2}{c}{Bergomi（2005）モデルの「つまみ」と役割}\\
+\midrule
+$\omega,\ k_1,\ k_2,\ \theta,\ \rho$ & VS ボラティリティのダイナミクス（vol of vol の水準と期間構造）．市場にキャリブレーションできないのでトレーダーが保守的に選ぶ．\\
+$\sigma_0(\hs_\VS),\ \beta(\hs_\VS)$ & 時間スケール $\Delta$ でのフォワード・スキュー（一定または ATMF に比例）．コール・スプレッド・クリケにキャリブレーション．\\
+$\rho_{SX},\ \rho_{SY}$（$\chi$） & スポットと短期・長期ボラティリティの相関．期間スキューを制御．長期バニラ・スキューなどにキャリブレーション．\\
+$\xi^i(0)$ & 今日の VS 期間構造（構成上自動的にフィット）．\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{付録：演習問題のヒント}
+\begin{itemize}
+  \item \textbf{第2節の Heston の演習}：$\rho<0$，$\mu-r+q>0$ なら $(\mu-r+q)\rho\sigma/k<0$ なので $\bar V_0>V_0$．
+        スポットの上昇トレンドがボラティリティの低下と結びついていることを，ヘッジ担当者が部分的に織り込む結果，
+        価格付けの長期分散がくりこまれる．
+  \item \textbf{CIR の定常密度}：流束ゼロの条件 $k(V-V_0)\rho+\frac12\sigma^2\partial_V(V\rho)=0$ を解くと
+        $\rho(V)\propto V^{2kV_0/\sigma^2-1}e^{-2kV/\sigma^2}$．
+  \item \textbf{sticky moneyness デルタ}：負のスキュー（$\dd\hs/\dd\ln K<0$）では第2項が正なので，BS デルタより\emph{大きい}．
+        （一方，LV や短期の確率ボラティリティでは BS デルタより小さくなる．）
+  \item \textbf{$\zeta$ の閉じた形}：$G(q)=\sum_{j=0}^{N-2}q^{j+1}=\frac{q-q^N}{1-q}$ を微分するか，
+        $\sum_{j}(N-1-j)q^j=\sum_{m=1}^{N-1}\sum_{j=0}^{m-1}q^j$ と書き直して等比級数を2回使う．
+\end{itemize}
+
+\section*{参考文献}
+\addcontentsline{toc}{section}{参考文献}
+\begin{itemize}[leftmargin=1.5em]
+  \item L.~Bergomi, Smile dynamics, \emph{Risk}, September 2004, pp.~117--123.（本ノート第I部）
+  \item L.~Bergomi, Smile dynamics II, \emph{Risk}, October 2005.（本ノート第II部）
+  \item L.~Bergomi, \emph{Stochastic Volatility Modeling}, Chapman \& Hall/CRC, 2016.
+  \item D.~Backus, S.~Foresi, K.~Li, L.~Wu, Accounting for biases in Black--Scholes, 1997（未公刊）．
+  \item C.~Bayer, P.~Friz, J.~Gatheral, Pricing under rough volatility, \emph{Quantitative Finance} 16(6), 2016.
+  \item J.-P.~Bouchaud, M.~Potters, \emph{Theory of Financial Risks}, Cambridge University Press, 2000.
+  \item P.~Carr, H.~Geman, D.~Madan, M.~Yor, Stochastic volatility for Lévy processes, \emph{Mathematical Finance} 13(3), 2003.
+  \item B.~Dupire, Pricing with a smile, \emph{Risk}, January 1994.
+  \item B.~Dupire, A unified theory of volatility, 1996（未公刊）．
+  \item S.~Heston, A closed-form solution for options with stochastic volatility, \emph{Review of Financial Studies} 6, 1993.
+  \item C.~Jeffery, Reverse cliquets: end of the road?, \emph{Risk}, February 2004.
+  \item H.~Leland, Option replication with transaction costs, \emph{Journal of Finance} 40(5), 1985.
+  \item R.~Merton, Option pricing with discontinuous returns, \emph{Journal of Financial Economics} 3, 1976.
+  \item P.~Schönbucher, A market model for stochastic implied volatility, \emph{Phil.\ Trans.\ R.\ Soc.\ A} 357, 1999.
+  \item F.~Zhou, Black smirks, \emph{Risk}, January 2003.
+\end{itemize}
+
+\end{document}
