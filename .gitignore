@@ -5,3 +5,6 @@ lecture/*.toc
 lecture/*.fls
 lecture/*.fdb_latexmk
 lecture/build.log
+slides/eq/*.pdf
+slides/eq/*.aux
+slides/eq/*.log
