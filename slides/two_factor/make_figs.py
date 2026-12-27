@@ -41,6 +41,18 @@ ax.text(1.0,3.12,"short factor",color="#9CC9C9",fontsize=13); ax.text(3.6,3.2,"l
 ax.text(4.7,2.05,r"$\xi_0(T)$",color="#F2A65A",fontsize=16)
 save(f,"title")
 
+# --- recap: one-factor model
+f=fig(); ax=axes(f,[.06,.14,.9,.74]); T=np.linspace(0,5,400); b=.04+.025*(1-np.exp(-.8*T)); sh=b*np.exp(.5*np.exp(-.9*T))
+ax.fill_between(T,b,sh,color=ORANGE,alpha=.18,lw=0); ax.plot(T,b,color=TEAL,lw=2.6); ax.plot(T,sh,color=ORANGE,lw=2.2,ls="--")
+ax.annotate("",(0.12,sh[10]),(0.12,b[10]),arrowprops=dict(arrowstyle="-|>",color=ORANGE,lw=1.6,mutation_scale=11,shrinkA=0,shrinkB=0))
+ax.plot([0],[b[0]],"o",color=NAVY,ms=8,clip_on=False,zorder=6)
+ax.set_xlim(0,5.05); ax.set_ylim(.015,.085); ax.set_yticks([]); ax.set_xticks([0,5]); ax.set_xticklabels(["$t$","$T$"],fontsize=14)
+ax.text(.35,.0355,"left end: the variance\nthat drives $S$ now",weight="bold",fontsize=12,va="center")
+ax.text(4.95,.0575,"curve from the market",color=TEAL,weight="bold",ha="right",fontsize=12)
+ax.text(1.0,.0735,"after one shock: large at the short end, fading with $T$",color=ORANGE,weight="bold",fontsize=12,ha="left",position=(.35,.0735))
+f.text(.06,.93,r"$\xi_t(T)$",fontsize=16)
+save(f,"recap")
+
 # --- goal: tangled vs separate
 f,ax=blank()
 ys=[3.0,2.0,1.0]; h=.62
@@ -243,3 +255,28 @@ for x0,s,c in((.05,30,TEAL),(3.15,3,GRAY)):
     ax.plot(xx[::s],yy[::s],"o",color=c,ms=7 if s==30 else 3.6); arr(ax,(x0+.25,1.2),(x0+2.75,1.2))
     for q in xx[::s]: ax.plot([q,q],[1.15,1.25],color=NAVY,lw=.8)
 save(f,"open")
+
+# --- appendix 1: one rho, two effects
+f,ax=blank()
+box(ax,.15,2.95,1.75,.75,NAVY,"shock to $S$\n$dZ_t$",fontsize=13); box(ax,.15,.95,1.75,.75,NAVY,"shock to curve\n$\\omega\\,dW_t$",fontsize=13)
+arr(ax,(1.02,2.9),(1.02,1.75),ORANGE,1.8,sty="<|-|>"); ax.text(1.18,2.32,"$\\rho$",color=ORANGE,fontsize=22,va="center")
+box(ax,3.45,2.95,2.5,.75,TEAL,"spot/vol correlation\n$=\\rho$",fontsize=13); box(ax,3.45,.95,2.5,.75,TEAL,"forward skew\n$\\approx\\rho\\,\\omega/4$",fontsize=13)
+arr(ax,(1.6,2.45),(3.38,3.3),ORANGE,1.6); arr(ax,(1.6,2.2),(3.38,1.35),ORANGE,1.6)
+ax.text(3.05,.35,"one parameter, two effects",ha="center",color=ORANGE,weight="bold",fontsize=13)
+save(f,"app_rho")
+
+# --- appendix 2: the triangle
+f=fig(); ax=axes(f,[.1,.17,.86,.66]); u=np.linspace(0,1,50)
+ax.fill_between(u,0,u,color=ORANGE,alpha=.18,lw=0); ax.plot(u,u,color=ORANGE,lw=2.4); ax.plot([1,1],[0,1],color=GRAY,lw=1,ls=":")
+ax.set_xlim(0,1.12); ax.set_ylim(0,1.15); ax.set_yticks([]); ax.set_xticks([0,1]); ax.set_xticklabels(["$t$","$t+\\Delta$"],fontsize=15); ax.text(1.09,-.09,"$u$",fontsize=15)
+f.text(.06,.9,"size of $\\langle r_{t,u}\\,\\sigma_u^2\\rangle_t$: grows with time since $t$",weight="bold",fontsize=13)
+ax.text(.66,.27,"area = $\\frac{1}{2}\\,\\Delta^2$",color=ORANGE,fontsize=17,ha="center"); ax.text(.42,.6,"slope $\\rho\\,\\omega\\,\\sigma_t^3$",color=ORANGE,fontsize=15,ha="center")
+save(f,"app_area")
+
+# --- appendix 3: density and smile
+f=fig(); L=axes(f,[.05,.17,.42,.64]); R=axes(f,[.56,.17,.42,.64]); q=np.linspace(-3.5,3.5,300); ph=norm.pdf(q); sk=-.5
+L.plot(q,ph,color=NAVY,lw=2); L.plot(q,ph*(1+sk/6*(q**3-3*q)),color=ORANGE,lw=2.4,ls="--"); L.set_yticks([]); L.set_xticks([-2,0,2]); L.set_xlabel("$\\xi$",fontsize=15); L.set_ylim(0,.47); L.set_xlim(-3.6,3.6)
+R.plot([-2,2],[1,1],color=NAVY,lw=2); R.plot([-2,2],[1-2*sk/6,1+2*sk/6],color=ORANGE,lw=2.4,ls="--"); R.set_yticks([]); R.set_xticks([0]); R.set_xticklabels(["$K=F$"],fontsize=13); R.set_ylim(.6,1.35); R.set_xlim(-2.2,2.2); R.set_xlabel("$\\ln K$",fontsize=14)
+f.text(.05,.9,"density of the return",weight="bold"); f.text(.56,.9,"smile",weight="bold")
+R.text(1.95,1.03,"$s=0$",ha="right",fontsize=14); R.text(-.85,1.17,"$s<0$",ha="left",color=ORANGE,fontsize=14)
+save(f,"app_smile")

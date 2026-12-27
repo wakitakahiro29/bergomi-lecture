@@ -8,12 +8,32 @@ By the end, three effects will be set separately: vol of vol, forward skew, and 
 s.text("Setting vol of vol, forward skew and spot/vol correlation separately",.889,4.48,5.9,17,"BFC8D6",23.8,spc=30)
 s.fig("title","Forward variance curve today, after a short-factor shock and after a long-factor shock",x=6.9,y=1.4)
 
+s=S("RECAP","Last time: one curve, one shock",notes="""
+A short recap of last time, in four steps.
+
+1. We model the forward variance curve ξ_t(T): the variance expected at time t for date T.
+2. Today's curve comes from the market, through the variance swap strikes. We do not have to guess it.
+3. The curve has zero drift, because it is a conditional expectation. So only its shocks are left to choose.
+4. The one-factor model uses one shock. ω is its size, k is how fast it fades along the curve, and ρ is its correlation with the shock to S.
+
+And S itself moves with the left end of the curve, which is the current variance.
+
+Today we ask what this model cannot do, and repair it.""")
+s.p("We model the forward variance curve: the variance expected at t for date T.")
+s.eq(r"\xi_t(T)=\langle\sigma_T^2\rangle_t")
+s.p("Today’s curve comes from the market, and its drift is zero. Only the shock is ours to choose:")
+s.eq(r"\frac{d\xi_t(T)}{\xi_t(T)}=\omega\,e^{-k(T-t)}\,dW_t",r"\frac{dS_t}{S_t}=\sqrt{\xi_t(t)}\,dZ_t,\qquad dW_t\,dZ_t=\rho\,dt",scale=.95)
+s.key("One shock moves the whole curve. The parameters are ω, k and ρ.")
+s.fig("recap","Forward variance curve from the market and after one shock, large at the short end and fading with maturity")
+
 s=S("1 · GOAL","Three effects, set separately",notes="""
-Start from where we stopped. The one-factor model has three parameters: ω, k and ρ, and we fitted all three to the smile.
+Now the goal for today. The one-factor model has only three parameters, ω, k and ρ, and we fitted all three to the smile.
 
 Exotic prices depend on three effects: how much implied volatilities move at each maturity (vol of vol), the skew that will be seen at a future date (forward skew), and how spot and volatility move together (spot/vol correlation).
 
 Left side of the picture: ω and k set vol of vol, ρ sets the correlation, and the forward skew is whatever comes out of all three. Nothing is left to set it.
+
+The link can be written down: in the one-factor model the forward skew is about ρω/4. The derivation is in the appendix.
 
 Right side: what we build today. Each effect gets its own parameters. We build it in that order: vol of vol, then forward skew, then correlation.""")
 s.p("The price of a cliquet or a Napoleon depends on three effects:")
@@ -241,3 +261,58 @@ s.p("*The interval Δ.* One month is natural for products on monthly returns. Fo
 s.p("*Vol of vol.* Without liquid options on variance, ω, θ, k_{1} and k_{2} are a trading decision, not a fit.")
 s.key("The model separates the effects. It does not tell us how large they should be.")
 s.fig("open","Monthly returns give a natural interval; daily returns do not")
+
+s=S("APPENDIX · 1","Why ρ sets two effects",notes="""
+Backup for slide 3: why the single ρ of the one-factor model sets both the spot/vol correlation and the forward skew.
+
+The first is the definition. S has one shock, dZ. The curve has one shock, dW. Their correlation is ρ.
+
+For the second, take the return from a future date t to u, without its drift. Removing a constant drift never changes the skewness. The random drift, minus one half of the integrated variance, does not matter at first order in ω.
+
+Itô's formula: d(r³) = 3 r² σ dZ + 3 r σ² du. Take the expectation. The dZ term is zero. What is left is the product of the return so far and the current variance.
+
+So a negative third moment means: after S has fallen, variance is higher.""")
+s.p("S has one shock and the curve has one shock. So the spot/vol correlation is ρ, by definition.")
+s.p("For the forward skew, take the return from a future date t, without drift:")
+s.eq(r"r_{t,u}=\int_t^u\sigma_v\,dZ_v",scale=.9)
+s.p("Apply Itô’s formula to its cube. The dZ term has zero expectation:")
+s.eq(r"\langle r_{t,t+\Delta}^3\rangle_t=3\int_t^{t+\Delta}\langle r_{t,u}\,\sigma_u^2\rangle_t\,du",scale=.9)
+s.key("Skew is negative when variance is higher after S has fallen.")
+s.fig("app_rho","The correlation rho between the two shocks sets both the spot/vol correlation and the forward skew")
+
+s=S("APPENDIX · 2","The forward skew is about ρω/4",notes="""
+Now compute the product. The interval is short, so the decay e^{−k(u−v)} is close to 1. We take a flat curve and keep first order in ω. σ_t is the volatility at the start of the interval.
+
+Both integrals run over the same time, from t to u, and dZ dW = ρ dt. So the expectation of their product is ρ(u − t). If ρ = 0, everything stops here: no skew.
+
+Integrate over the interval: the area of the triangle is Δ²/2. With the factor 3 this gives 3/2.
+
+Divide by the variance to the power 3/2 to get the skewness s, then by 6√Δ to get the slope of the smile. σ_t, Δ and t all cancel. So the forward skew is the same at every future date: ρω/4.
+
+ω is already used for vol of vol. So one ρ has to serve two effects, and it cannot match both.""")
+s.p("For a short interval and a flat curve, at first order in ω:")
+s.eq(r"r_{t,u}\approx\sigma_t\int_t^u dZ_v,\qquad \sigma_u^2\approx\sigma_t^2\Big(1+\omega\int_t^u dW_v\Big)",scale=.9)
+s.p("The two shocks have correlation ρ, so:")
+s.eq(r"\langle r_{t,u}\,\sigma_u^2\rangle_t\approx\rho\,\omega\,\sigma_t^3\,(u-t)",r"\langle r_{t,t+\Delta}^3\rangle_t\approx\tfrac32\,\rho\,\omega\,\sigma_t^3\,\Delta^2",scale=.85)
+s.eq(r"s=\frac{\langle r_{t,t+\Delta}^3\rangle_t}{(\sigma_t^2\Delta)^{3/2}}=\frac32\,\rho\,\omega\sqrt\Delta",r"\text{forward skew}=\frac{s}{6\sqrt\Delta}=\frac{\rho\,\omega}{4}",scale=.85)
+s.key("ω is set by vol of vol. One ρ is left for two effects.")
+s.fig("app_area","The product of return and variance grows linearly over the interval; its integral is a triangle of area Delta squared over two")
+
+s=S("APPENDIX · 3","From skewness to the smile",notes="""
+The previous slide used skew = s/(6√Δ). Here is where it comes from.
+
+Standardise the return: ξ = r/(σ√Δ). A small skewness s tilts its Gaussian density as on the slide.
+
+Write the change of the call price in two ways, for a strike K = F(1 + σ√Δ y). Through the density: integrate the payoff against the tilt; two integrations by parts give (s/6) y φ(y). Through the implied volatility: vega times the change of volatility gives φ(y) δσ̂/σ.
+
+Set them equal. φ(y) cancels, and σ cancels when we write y with ln(K/F). The third moment of the return is the slope of the smile.
+
+This holds for small s. For a one-month 95–105% skew of 5% the formula gives s = −0.87, while the full calculation with β gives about −1.4. Use the formula for direction and size, not for exact numbers.""")
+s.p("A small skewness s tilts the density of the standardised return ξ = r / (σ√Δ):")
+s.eq(r"p(\xi)=\varphi(\xi)\Big[1+\frac s6\,(\xi^3-3\xi)\Big]",scale=.9)
+s.p("Change of the call price, through the density and through implied volatility, with y ≈ ln(K/F) / (σ√Δ):")
+s.eq(r"\frac{\delta C}{F\sigma\sqrt\Delta}=\frac s6\,y\,\varphi(y)=\frac{\delta\hat\sigma_K}{\sigma}\,\varphi(y)",scale=.85)
+s.p("φ(y) cancels:")
+s.eq(r"\frac{d\hat\sigma_K}{d\ln K}=\frac{s}{6\sqrt\Delta}=\frac{\langle r^3\rangle}{6\,\sigma^3\Delta^2}",scale=.85)
+s.key("The third moment of the return is the slope of the smile.")
+s.fig("app_smile","A negative skewness tilts the density of the return and gives a downward sloping smile")
