@@ -113,4 +113,24 @@ def eqpng(tex,scale):
     return b+".png",w*k,h*k,tex
 exec(open(f"{HERE}/content.py").read())
 prs.core_properties.title="Bergomi's two-factor model: controlling three effects"
+# --- package clean-up: keep PowerPoint's strict loader happy
+from pptx.opc.package import Part
+from pptx.opc.packuri import PackURI
+from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+# 1. the notes master gets its own theme part (it shared theme1.xml with the slide master)
+nm=prs.notes_master.part
+for rid,rel in list(nm.rels.items()):
+    if rel.reltype==RT.THEME:
+        t=rel.target_part; new=Part(PackURI("/ppt/theme/theme2.xml"),t.content_type,prs.part.package,t.blob); nm.rels.pop(rid); nm.relate_to(new,RT.THEME)
+# 2. schema order: master list, notes master list, slide list
+root=prs.part._element; nl=root.find(qn("p:notesMasterIdLst")); root.remove(nl); root.find(qn("p:sldMasterIdLst")).addnext(nl)
+# 3. notes slides: drop the slide-number placeholder that has no text body
+for sl in prs.slides:
+    for ph in list(sl.notes_slide.placeholders):
+        if ph.element.find(qn("p:txBody")) is None and "Number" in ph.name: ph.element.getparent().remove(ph.element)
+# 4. docProps/app.xml still described the 11 slides of the source deck
+for rel in prs.part.package._rels.values():
+    if rel.reltype.endswith("/extended-properties"):
+        n=len(prs.slides)
+        rel.target_part._blob=('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Microsoft Office PowerPoint</Application><Slides>%d</Slides><Notes>%d</Notes></Properties>'%(n,n)).encode()
 prs.save(OUT); print(OUT,len(prs.slides))
