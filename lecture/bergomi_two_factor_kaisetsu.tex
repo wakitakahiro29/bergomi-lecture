@@ -1,0 +1,1038 @@
+% !TEX program = lualatex
+% スライド slides/bergomi_two_factor_three_effects.pptx の日本語解説
+\documentclass[a4paper,11pt]{ltjsarticle}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[left=24mm,right=24mm,top=18mm,bottom=20mm]{geometry}
+\usepackage{booktabs,enumitem,xcolor,array,float}
+\usepackage[most]{tcolorbox}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning,calc,patterns}
+\usepackage{hyperref}
+\definecolor{navy}{HTML}{14213D}\definecolor{teal}{HTML}{23696A}
+\definecolor{orange}{HTML}{A84F0D}\definecolor{gray}{HTML}{5F6875}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal,
+  pdftitle={Bergomi の2ファクターモデル：図で読む解説},pdfauthor={}}
+
+\newcommand{\ev}[1]{\langle #1\rangle}
+\newcommand{\bigev}[1]{\Bigl\langle #1\Bigr\rangle}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\hs}{\hat\sigma}
+\newcommand{\slope}{\frac{\dd\hs_K}{\dd\ln K}}
+\newcommand{\eff}[1]{\textbf{#1}}
+
+\newtcolorbox{goal}{colback=teal!5,colframe=teal,fonttitle=\bfseries,title=この節でやりたいこと,before skip=8pt,after skip=10pt}
+\newtcolorbox{keybox}{colback=orange!5,colframe=orange,fonttitle=\bfseries,title=一言でいうと,before skip=10pt,after skip=10pt}
+\newtcolorbox{trap}[1]{colback=gray!7,colframe=gray,fonttitle=\bfseries,title=つまずきやすい点：#1,before skip=10pt,after skip=10pt}
+\tikzset{>={Stealth[length=2.4mm]},
+  nd/.style={draw=#1,rounded corners=2pt,thick,align=center,inner sep=5pt,fill=white},
+  nd/.default=navy}
+\pgfplotsset{every axis/.append style={axis lines=left,tick align=outside,
+  every axis label/.append style={font=\small},tick label style={font=\small},
+  legend style={draw=none,fill=none,font=\small},legend cell align=left}}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parskip}{3pt}
+\renewcommand{\arraystretch}{1.2}
+
+\title{\textbf{Bergomi の2ファクターモデル}\\[4pt]\large 図で読む、いちばんやさしい解説}
+\author{}\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+この文書は、スライド「Bergomi's two-factor model」の日本語の解説です。スライドは式から入りますが、ここでは
+\textbf{コイン投げのような小さい例（toy model）から入り、図で確かめ、最後に式を書きます}。
+スライドとの対応は\ref{app:map}、記号の一覧は\ref{app:sym}にあります。
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+\newpage
+
+%==================================================================
+\section{全体を1枚の図で}\label{sec:all}
+%==================================================================
+
+このモデルの目的は、たった1つです。
+
+\begin{center}\large\textbf{3つの効果を、別々のつまみで決められるようにする。}\end{center}
+
+「つまみ」とは、モデルのパラメータのことです。3つの効果は次の通りです。
+
+\begin{enumerate}
+\item \eff{vol of vol}：ボラティリティが、時間とともにどれだけ動くか。
+\item \eff{forward skew}：将来の1か月で、株価がどれだけ「大きく落ちやすい」か。
+\item \eff{spot/vol correlation}：株価が下がったとき、その後のボラティリティが上がるか。
+\end{enumerate}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+\node[font=\small\bfseries,text=gray] at (0,3.1) {1ファクター};
+\node[font=\small\bfseries] at (5,3.1) {効果};
+\node[font=\small\bfseries,text=orange] at (10.4,3.1) {2ファクター（目標）};
+\foreach \y/\n/\s in {2.2/a1/\omega,0.9/a2/k,-0.4/a3/\rho} \node[nd=gray,minimum width=1cm] (\n) at (0,\y) {$\s$};
+\node[nd,minimum width=3.6cm] (e1) at (5,2.2) {vol of vol};
+\node[nd,minimum width=3.6cm] (e2) at (5,0.9) {forward skew};
+\node[nd,minimum width=3.6cm] (e3) at (5,-0.4) {spot/vol correlation};
+\node[nd=orange,minimum width=2.8cm] (b1) at (10.4,2.2) {$\omega,\ \theta,\ k_1,\ k_2$};
+\node[nd=orange,minimum width=2.8cm] (b2) at (10.4,0.9) {$\sigma_0,\ \beta$};
+\node[nd=orange,minimum width=2.8cm] (b3) at (10.4,-0.4) {$\rho_{SX},\ \rho_{SY}$};
+\foreach \u/\v in {a1/e1,a1/e2,a2/e1,a2/e2,a3/e2,a3/e3} \draw[->,gray] (\u.east)--(\v.west);
+\foreach \u/\v in {b1/e1,b2/e2,b3/e3} \draw[->,orange,very thick] (\u.west)--(\v.east);
+\end{tikzpicture}
+\caption{左の1ファクターモデルでは、forward skew は $\omega,k,\rho$ から勝手に決まる。右では、効果ごとに専用のつまみがある。}
+\label{fig:goal}
+\end{figure}
+
+読む順番は、次の4段です。
+
+\begin{enumerate}[label=\textbf{\arabic*.}]
+\item 3つの効果は何か。なぜ値段に効くのか（第\ref{sec:tools}〜\ref{sec:effects}節）。
+\item 1ファクターモデルは何をしていて、どこで困るのか（第\ref{sec:curve}〜\ref{sec:one}節）。
+\item 2ファクターモデルは、それをどう直すのか（第\ref{sec:two}〜\ref{sec:term}節）。
+\item 直すと、値段はどうなるのか（第\ref{sec:price}節）。
+\end{enumerate}
+
+%==================================================================
+\section{準備：使う道具は3つだけ}\label{sec:tools}
+%==================================================================
+
+\subsection{道具1：1か月のリターン = 荒れ具合 × サイコロ}
+
+時間を1か月ごとに区切り、月を $t$ で数えます。1か月の長さを $\Delta=1/12$ 年とします。
+期間 $[t-1,t]$ の株価のリターンを、次のように書きます。
+
+\begin{equation}
+r_t=\sigma_{t-1}\sqrt{\Delta}\;z_t
+\label{eq:toy}
+\end{equation}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+\node[nd=orange,minimum width=4.2cm] (s) {荒れ具合 $\sigma_{t-1}\sqrt\Delta$\\\footnotesize 月の初めに決まる};
+\node[right=.35cm of s,font=\Large] (x) {$\times$};
+\node[nd=teal,minimum width=4.2cm,right=.35cm of x] (z) {サイコロ $z_t$\\\footnotesize 月の間に出る（平均0、分散1）};
+\node[right=.35cm of z,font=\Large] (e) {$=$};
+\node[nd,minimum width=2.6cm,right=.35cm of e] (r) {リターン $r_t$};
+\end{tikzpicture}
+\caption{リターンを2つの部品に分ける。}
+\end{figure}
+
+\begin{itemize}
+\item $\sigma_{t-1}$ は\textbf{ボラティリティ}（年率）です。$20\%$ なら、1か月では $20\%\times\sqrt{1/12}\approx5.8\%$ くらい動きます。
+\item $z_t$ は、平均0、分散1の乱数です。正規分布でなくてもかまいません。
+\end{itemize}
+
+この2つの部品だけで、3つの効果を全部言い表せます。平均を $\ev{\cdot}$ と書きます。
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+効果 & 部品でいうと & 式\\
+\midrule
+vol of vol & $\sigma$ 自体が、どれだけばらつくか & $\ev{\sigma_t^2}-\ev{\sigma_t}^2$\\
+forward skew & $z$ の分布が、下にどれだけ偏っているか & $\ev{z_t^3}$\\
+spot/vol correlation & 今月の $z$ が、来月以降の $\sigma$ を動かすか & $\ev{z_t\,\sigma_{t'}^2}\quad(t'\ge t)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{道具2：オプションとインプライド・ボラティリティ}
+
+\textbf{コールオプション}は、満期の株価 $S_T$ が行使価格 $K$ を超えた分をもらう契約です。もらう額は $(S_T-K)^+$ です。
+$(x)^+$ は「$x$ がマイナスなら0にする」という記号です。
+
+オプションの値段を、Black--Scholes の式を使ってボラティリティに言い直したものが、
+\textbf{インプライド・ボラティリティ} $\hs_K$ です。値段が高いほど $\hs_K$ も大きくなります。
+$\hs_K$ は「値段の別の単位」だと思ってください。
+
+\subsection{道具3：スマイルの傾きは、分布の偏りを写している}
+
+$\hs_K$ を行使価格 $K$ ごとに並べた線を\textbf{スマイル}、その傾きを\textbf{skew} といいます。
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[name=L,width=7.6cm,height=5.4cm,xlabel={1か月のリターン（\%）},ymin=0,ymax=9.4,xmin=-22,xmax=18,ytick=\empty,title={\small\bfseries 分布}]
+\addplot[navy,thick,smooth] coordinates {(-22,0.005)(-20,0.019)(-18,0.059)(-16,0.161)(-14,0.392)(-12,0.846)(-10,1.620)(-8,2.752)(-6,4.147)(-4,5.543)(-2,6.570)(0,6.907)(2,6.440)(4,5.326)(6,3.906)(8,2.541)(10,1.466)(12,0.750)(14,0.340)(16,0.137)(18,0.049)};
+\addplot[orange,very thick,dashed,smooth] coordinates {(-22,0.085)(-20,0.130)(-18,0.203)(-16,0.320)(-14,0.509)(-12,0.811)(-10,1.287)(-8,2.011)(-6,3.057)(-4,4.439)(-2,6.020)(0,7.402)(2,7.946)(4,7.098)(6,4.963)(8,2.513)(10,0.836)(12,0.162)(14,0.016)(16,0.001)(18,0)};
+\draw[->,orange,thick] (axis cs:-17,2.6)--(axis cs:-17,.55);
+\node[orange,font=\footnotesize,align=center] at (axis cs:-16,3.5) {大きく落ちる\\確率が高い};
+\end{axis}
+\begin{axis}[at={(L.right of south east)},xshift=1.6cm,anchor=south west,width=7.2cm,height=5.4cm,xlabel={行使価格 $K$（いまの株価に対する \%）},ymin=12,ymax=26,xmin=91,xmax=109,ytick={15,20,25},yticklabels={15\%,20\%,25\%},title={\small\bfseries スマイル}]
+\addplot[navy,thick] coordinates {(92,20)(108,20)};
+\addplot[orange,very thick,dashed] coordinates {(92,23.40)(94,22.18)(96,21.04)(98,19.95)(100,18.93)(102,17.96)(104,17.04)(106,16.17)(108,15.35)};
+\end{axis}
+\end{tikzpicture}
+\caption{青の実線：偏りなし。オレンジの破線：下に偏った分布。左で下に偏ると、右のスマイルが右下がりになる。
+（1か月、どちらも同じ分散になるように数値計算した。）}
+\label{fig:dist}
+\end{figure}
+
+\noindent 理由は単純です。
+\begin{enumerate}
+\item 大きく落ちる確率が高い分布では、「落ちたときにもらえる保険」、つまり低い $K$ のプットが高くなる。
+\item 値段が高いことは、$\hs_K$ が大きいことと同じ。
+\item だから、低い $K$ で $\hs_K$ が大きくなり、線は右下がりになる。
+\end{enumerate}
+
+\begin{trap}{skew と skewness}
+\begin{itemize}
+\item \textbf{skew}：スマイルの傾き $\slope$。オプションの値段の言葉。
+\item \textbf{skewness}：分布の偏り $\ev{z^3}$。リターンの分布の言葉。
+\end{itemize}
+別の量ですが、同じことを2つの言葉で言っています。偏りが小さいとき、期間の長さを $T$、skewness を $s$ として
+\[ \slope\approx\frac{s}{6\sqrt T} \]
+です（導出は\ref{app:B}）。実務では傾きの代わりに「$\hs_{95\%}-\hs_{105\%}$」をよく使い、\textbf{95--105\% skew} と呼びます。
+右下がりのときプラスになります。$\ln(105/95)\approx0.1$ なので、95--105\% skew が $5\%$ なら、傾きは約 $-0.5$ です。
+\end{trap}
+
+%==================================================================
+\section{3つの効果は、なぜ値段に効くのか}\label{sec:effects}
+%==================================================================
+
+\begin{goal}
+3つの効果を、それぞれ一番小さい例で確かめます。ここがわかれば、モデルの動機は全部わかります。
+\end{goal}
+
+この節では、1か月の値動きの大きさを $m=\sigma\sqrt\Delta$ と書き、金利は0とします。
+
+\subsection{効果1：vol of vol}
+
+\textbf{リバース・クリケ}（reverse cliquet）という商品があります。最初に持ち点 $C$ があり、\textbf{株価が下がった月の分だけ}持ち点が減ります。
+最後に残った持ち点をもらえます。0より下にはなりません。
+\begin{equation}
+\text{もらう額}=\Bigl(C+\sum_t\min(r_t,0)\Bigr)^+
+\end{equation}
+
+残り1か月、持ち点 $C=m$ のところを見ます。$z_t=\pm1$ のコイン投げとします。表なら $C$ がそのまま残り、裏なら $(C-\text{値動き})^+$ が残ります。
+
+\begin{itemize}
+\item 値動きが $m$ のまま：裏のとき、ちょうど0。
+\item 値動きが $m-d$ に下がった：裏でも $d$ 残る。\textbf{$d$ だけ得}。
+\item 値動きが $m+d$ に上がった：裏のとき0。マイナスにはならないので、\textbf{損はしない}。
+\end{itemize}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=10.5cm,height=5.6cm,xlabel={今月の値動きの大きさ},ylabel={裏のときに残る額},xmin=0,xmax=2.1,ymin=0,ymax=1.15,
+xtick={.5,1,1.5},xticklabels={$m-d$,$m$,$m+d$},ytick={.25,.5},yticklabels={$d/2$,$d$}]
+\addplot[navy,very thick] coordinates {(0,1)(1,0)(2.05,0)};
+\addplot[orange,thick,dashed] coordinates {(.5,.5)(1.5,0)};
+\addplot[only marks,mark=*,orange,mark size=2.6pt] coordinates {(.5,.5)(1.5,0)(1,.25)};
+\addplot[only marks,mark=*,navy,mark size=2.6pt] coordinates {(1,0)};
+\draw[->,orange,very thick] (axis cs:1,.03)--(axis cs:1,.22);
+\node[orange,anchor=west,font=\small] at (axis cs:1.04,.34) {平均は $d/2$ に上がる};
+\end{axis}
+\end{tikzpicture}
+\caption{値動きが $m$ に固定なら、裏で残る額は0。$m\pm d$ に半々で動くと、平均は $d/2$。線が折れ曲がっているから得をする。}
+\end{figure}
+
+\begin{keybox}
+床（0）があるので、ボラティリティが動くと「得はするが損はしない」。だから \textbf{vol of vol が大きいほど、リバース・クリケは高い}。
+\end{keybox}
+
+\subsection{効果2：forward skew}
+
+\textbf{アキュムレーター}（accumulator）は、毎月のリターンを $\pm1\%$ で切ってから足し合わせる商品です。
+\begin{equation}
+\text{もらう額}=\Bigl(\sum_t\min(\max(r_t,-1\%),1\%)\Bigr)^+
+\end{equation}
+
+大きく落ちた月も「$-1\%$」としか数えません。つまり、ほとんど\textbf{「上がった月の数 $-$ 下がった月の数」}を数える商品です。
+
+歪んだコインを考えます。表なら $+u$、裏なら $-v$ で、\textbf{裏のほうが大きい}（$v>u$）とします。株価の平均の動きを0にするには、表が出やすくなければなりません。
+\[
+p_{\text{表}}\,u=(1-p_{\text{表}})\,v\quad\Longrightarrow\quad p_{\text{表}}=\frac{v}{u+v}>\frac12
+\]
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+\begin{scope}
+\node[font=\small\bfseries] at (1.6,2.1) {偏りなし};
+\fill (0,0) circle (2pt);
+\draw[->,navy,line width=1.6pt] (0,0)--(2.4,1.1) node[right] {$+u$};
+\draw[->,navy,line width=1.6pt] (0,0)--(2.4,-1.1) node[right] {$-u$};
+\node[navy] at (1,.9) {$\tfrac12$}; \node[navy] at (1,-.9) {$\tfrac12$};
+\node[gray] at (1.6,-2.6) {切って数えると 平均0};
+\end{scope}
+\begin{scope}[xshift=7.2cm]
+\node[font=\small\bfseries,text=orange] at (1.6,2.1) {下に偏る（forward skew あり）};
+\fill (0,0) circle (2pt);
+\draw[->,orange,line width=3pt] (0,0)--(2.4,.75) node[right] {$+u$（出やすい）};
+\draw[->,orange,line width=1pt] (0,0)--(2.4,-1.9) node[right] {$-v$（まれで大きい）};
+\node[orange] at (.95,.78) {$\tfrac{v}{u+v}$}; \node[orange] at (.85,-1.25) {$\tfrac{u}{u+v}$};
+\node[orange] at (1.6,-2.6) {切って数えると 平均はプラス};
+\end{scope}
+\end{tikzpicture}
+\caption{下に偏った月は「小さく上がることが多く、たまに大きく落ちる」。大きさを切り捨てる商品では、上がる回数の多さだけが残る。}
+\end{figure}
+
+切る幅を $c$（$u,v$ より小さい）とすると、1か月分の平均は
+\[
+c\,(2p_{\text{表}}-1)=c\,\frac{v-u}{u+v}>0 .
+\]
+
+\begin{keybox}
+\textbf{forward skew が大きいほど、アキュムレーターは高い}。落ちる月の「大きさ」が切り捨てられ、上がる月の「多さ」だけが数えられるから。
+\end{keybox}
+
+\subsection{効果3：spot/vol correlation}
+
+再びリバース・クリケです。今度は2か月、持ち点 $C=2m$ とします。1か月目の値動きは $m$。2か月目の値動きは、1か月目に\textbf{株価が下がったら $m+d$、上がったら $m-d$} とします。
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+\node[nd] (a) at (0,0) {残り $2m$\\値動き $m$};
+\node[nd=teal] (u) at (4.6,1.5) {残り $2m$\\値動き $m-d$};
+\node[nd=orange] (d) at (4.6,-1.5) {残り $m$\\値動き $m+d$};
+\node[nd=teal] (uu) at (9.2,2.2) {$2m$};
+\node[nd=teal] (ud) at (9.2,.8) {$m+d$};
+\node[nd=orange] (du) at (9.2,-.8) {$m$};
+\node[nd=orange] (dd) at (9.2,-2.2) {$0$};
+\draw[->] (a)--(u) node[midway,above left] {上がる};
+\draw[->] (a)--(d) node[midway,below left] {下がる};
+\foreach \x/\y in {u/uu,u/ud,d/du,d/dd} \draw[->] (\x.east)--(\y.west);
+\node[gray] at (0,2.7) {いま}; \node[gray] at (4.6,2.7) {1か月後}; \node[gray] at (9.2,2.95) {もらう額};
+\end{tikzpicture}
+\caption{株価とボラティリティが逆に動く場合。矢印の確率はどれも $1/2$。もらう額の平均は $(2m+(m+d)+m+0)/4=m+d/4$。}
+\label{fig:tree}
+\end{figure}
+
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+2か月目の値動き & 値段\\
+\midrule
+ずっと $m$ & $m$\\
+株価と無関係に $m\pm d$ & $m+d/8$\\
+株価と逆に動く（図\ref{fig:tree}） & $m+d/4$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+\item 下がった後は、残りが少なく床が近い。値動きが大きくなっても、床が守ってくれる。
+\item 上がった後は、残りが多く床が遠い。値動きが小さくなった分だけ、そのまま得をする。
+\end{itemize}
+
+\begin{keybox}
+vol of vol が同じでも、\textbf{株価とボラティリティが逆に動くほど、リバース・クリケは高い}。だから correlation も別に決める必要がある。
+\end{keybox}
+
+\begin{trap}{vol of vol と forward skew は同じもの？}
+違います。式\eqref{eq:toy}で言えば、vol of vol は $\sigma$ の話、forward skew は $z$ の話です。
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=A,width=6cm,height=4.2cm,ymin=10,ymax=30,xmin=94,xmax=106,xtick={95,100,105},ytick={15,20,25},yticklabels={15\%,20\%,25\%},title={\small\bfseries vol of vol：高さが動く}]
+\addplot[navy,thick] coordinates {(95,20)(105,20)};
+\addplot[orange,thick,dashed] coordinates {(95,25)(105,25)};
+\addplot[orange,thick,dashed] coordinates {(95,15)(105,15)};
+\draw[<->,orange,thick] (axis cs:100,15.6)--(axis cs:100,24.4);
+\end{axis}
+\begin{axis}[at={(A.right of south east)},anchor=south west,xshift=1.4cm,width=6cm,height=4.2cm,ymin=10,ymax=30,xmin=94,xmax=106,xtick={95,100,105},ytick={15,20,25},yticklabels={15\%,20\%,25\%},title={\small\bfseries forward skew：傾いている}]
+\addplot[navy,thick] coordinates {(95,20)(105,20)};
+\addplot[orange,very thick,dashed] coordinates {(95,22.5)(105,17.5)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+横軸は行使価格（\%）、縦軸はインプライド・ボラティリティです。片方だけを0にすることもできます。
+\end{trap}
+
+%==================================================================
+\section{モデルの主役：forward variance curve}\label{sec:curve}
+%==================================================================
+
+\begin{goal}
+「将来のボラティリティ」を、今日の時点でどう表すかを決めます。ここから先は、この曲線を動かすだけです。
+\end{goal}
+
+\subsection{定義}
+
+将来の日付 $T$ での分散（ボラティリティの2乗）を、時点 $t$ で予想した値を
+\begin{equation}
+\xi_t(T)=\ev{\sigma_T^2}_t
+\end{equation}
+と書き、\textbf{forward variance} といいます。$\ev{\cdot}_t$ は「時点 $t$ までの情報を知った上での平均」です。
+$T$ を横軸にして並べると、1本の曲線になります。
+
+\subsection{今日の曲線は、市場から読み取れる}
+
+\textbf{variance swap} という契約は、「今日から $T$ までに実現する分散の平均」と、固定の値 $K_T^2$ を交換します。だから
+\begin{equation}
+T K_T^2=\int_0^T\xi_0(u)\,\dd u
+\end{equation}
+です。左辺は「$T$ までの分散の合計」です。合計の差を取れば、間の期間の分散がわかります。
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+\draw[->] (0,0)--(11.4,0) node[right] {$T$};
+\foreach \x/\l in {0/今日,5/1年,10/2年} {\draw (\x,.1)--(\x,-.1) node[below] {\l};}
+\fill[teal!18] (0,1.9) rectangle (5,2.6); \draw[teal,thick] (0,1.9) rectangle (5,2.6);
+\node[teal] at (2.5,2.25) {1年の合計 $4\%$（市場の値）};
+\fill[teal!18] (0,1.0) rectangle (10,1.7); \draw[teal,thick] (0,1.0) rectangle (10,1.7);
+\node[teal] at (2.5,1.35) {2年の合計 $10\%$（市場の値）};
+\fill[orange!18] (5,.15) rectangle (10,.85); \draw[orange,thick] (5,.15) rectangle (10,.85);
+\node[orange] at (7.5,.5) {差の $6\%$：1〜2年の分散};
+\end{tikzpicture}
+\caption{足し算と引き算だけで、将来の区間の分散が出る。モデルは使っていない。}
+\end{figure}
+
+variance swap は取引所には上場されておらず、業者の提示する値を見るか、上場オプションの値段から計算します。
+どちらにしても、$\xi_0(T)$ は\textbf{市場から決まる出発点}です。私たちが選ぶものではありません。
+
+\subsection{平均的には動かない}
+
+明日の予想の平均は、今日の予想と同じです。「明日には予想を上げるはずだ」と今日わかっているなら、今日すでに上げているはずだからです。
+\begin{equation}
+\ev{\xi_{t'}(T)}_t=\xi_t(T)\qquad(t<t')
+\end{equation}
+
+だから、曲線の動き方で私たちが選べるのは\textbf{ショック（予想外の動き）の形だけ}です。
+
+\begin{keybox}
+出発点は市場が決める。平均的な動きは0に決まっている。\textbf{モデルの仕事は、曲線のショックの形を選ぶことだけ}。
+\end{keybox}
+
+%==================================================================
+\section{1ファクターモデルと、その2つの困りごと}\label{sec:one}
+%==================================================================
+
+\subsection{1種類のショックで動かす}
+
+\begin{equation}
+\frac{\dd\xi_t(T)}{\xi_t(T)}=\omega\,e^{-k(T-t)}\,\dd W_t ,\qquad
+\frac{\dd S_t}{S_t}=\sqrt{\xi_t(t)}\,\dd Z_t,\qquad \dd W_t\,\dd Z_t=\rho\,\dd t
+\label{eq:one}
+\end{equation}
+
+$\dd W_t$ は、その瞬間に出た小さい乱数です。左の式は「曲線の各点が、何\%動くか」を表します。
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=12cm,height=5.8cm,xmin=0,xmax=5.2,ymin=.015,ymax=.092,ytick=\empty,xtick={0,5},xticklabels={$t$（いま）,$T$（先）},ylabel={$\xi_t(T)$}]
+\addplot[teal,very thick,domain=0:5,samples=80] {.04+.025*(1-exp(-.8*x))};
+\addplot[orange,very thick,dashed,domain=0:5,samples=80] {(.04+.025*(1-exp(-.8*x)))*exp(.5*exp(-.9*x))};
+\draw[->,orange,very thick] (axis cs:.08,.043)--(axis cs:.08,.0645);
+\draw[->,orange,thick] (axis cs:1.5,.0588)--(axis cs:1.5,.0658);
+\node[orange,anchor=west,font=\small] at (axis cs:.25,.084) {近い $T$ は大きく動く（大きさ $\omega$）};
+\node[orange,anchor=west,font=\small] at (axis cs:2.7,.0735) {遠い $T$ ほど動かない（速さ $k$）};
+\node[teal,anchor=west,font=\small] at (axis cs:2.7,.054) {ショックの前の曲線};
+\addplot[only marks,mark=*,navy,mark size=2.6pt] coordinates {(0,.04)};
+\node[navy,anchor=west,font=\small] at (axis cs:.12,.032) {左端 $\xi_t(t)$ が、いまの株価を動かす分散};
+\end{axis}
+\end{tikzpicture}
+\caption{1ファクターモデル。1つのショックが、曲線全体を同時に動かす。}
+\end{figure}
+
+\begin{itemize}
+\item $\omega$：ショックの大きさ。
+\item $k$：先の日付に行くと、ショックがどれだけ速く小さくなるか。
+\item $\rho$：株価のショック $\dd Z_t$ と、曲線のショック $\dd W_t$ の相関。株では普通マイナス。
+\end{itemize}
+
+\subsection{困りごと1：遠い満期のボラティリティが、動かなすぎる}\label{sec:trouble1}
+
+満期 $\tau$ の variance swap のボラティリティを $K_\tau$ とします。$K_\tau^2$ は、曲線の $\tau$ までの平均です。だから、ショックも平均します。
+
+\textbf{Step 1.}\ $K_\tau^2$ が何\%動くか。水平な曲線なら、ショックの形 $\omega e^{-ks}$ を $0$ から $\tau$ まで平均して、
+\[
+\omega\cdot\frac1\tau\int_0^\tau e^{-ks}\,\dd s=\omega\,\frac{1-e^{-k\tau}}{k\tau}.
+\]
+\textbf{Step 2.}\ $K_\tau$ は $K_\tau^2$ の平方根なので、動く割合は半分になる。
+\begin{equation}
+K_\tau\text{ の vol of vol}=\frac{\omega}{2}\cdot\frac{1-e^{-k\tau}}{k\tau}
+\label{eq:vv1}
+\end{equation}
+
+長い $\tau$ では、これは $1/\tau$ で小さくなります。どんな $\omega,k$ を選んでも同じです。
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=12cm,height=6cm,xmin=0,xmax=63,ymin=0,ymax=135,xtick={1,12,24,36,48,60},xlabel={満期 $\tau$（か月）},ytick={0,40,80,120},yticklabels={0,40\%,80\%,120\%},ylabel={$K_\tau$ の vol of vol}]
+\addplot[orange,very thick,dashed,domain=1:60,samples=120] {100*2.670/2*(1-exp(-2.839*x/12))/(2.839*x/12)};
+\addplot[only marks,mark=*,navy,mark size=3pt] coordinates {(1,120)(12,45)(60,25)};
+\node[anchor=west,font=\small] at (axis cs:2.5,122) {120\%}; \node[anchor=south west,font=\small] at (axis cs:12.5,45) {45\%}; \node[anchor=east,font=\small] at (axis cs:59,33) {25\%（欲しい）};
+\draw[->,orange,thick] (axis cs:60,22)--(axis cs:60,11.5);
+\node[orange,anchor=east,font=\small] at (axis cs:59,20) {9\% しか出ない};
+\node[orange,anchor=west,font=\small] at (axis cs:20,75) {破線：1ファクター（$\omega\approx2.7,\ k\approx2.8$）};
+\node[navy,anchor=west,font=\small] at (axis cs:20,90) {点：Bergomi が欲しい水準};
+\end{axis}
+\end{tikzpicture}
+\caption{1か月と1年に合わせると、5年が足りない。小さくなる速さが $k$ の1つしかないから。}
+\end{figure}
+
+\subsection{困りごと2：$\rho$ の取り合い}\label{sec:trouble2}
+
+「効果が3つ、パラメータも $\omega,k,\rho$ の3つ。足りるのでは？」と思うかもしれません。足りません。
+
+\begin{enumerate}
+\item vol of vol は、1つの数ではなく満期ごとの値です。大きさと小さくなる速さで、$\omega$ と $k$ の\textbf{2つ}を使い切ります。
+\item 残りは $\rho$ の1つ。しかし、決めたい効果は forward skew と correlation の\textbf{2つ}が残っています。
+\end{enumerate}
+
+しかも、この2つは $\rho$ でつながっています。1ファクターモデルでは、短い期間の forward skew は次のように決まります（導出は\ref{app:A}）。
+\begin{equation}
+\slope\approx\frac{\rho\,\omega}{4}
+\label{eq:rw4}
+\end{equation}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+\node[nd=orange,minimum size=1.1cm,font=\Large] (r) at (0,0) {$\rho$};
+\node[nd,minimum width=5.2cm] (a) at (6,1.1) {spot/vol correlation $=\rho$};
+\node[nd,minimum width=5.2cm] (b) at (6,-1.1) {forward skew $\approx\rho\,\omega/4$};
+\draw[->,orange,very thick] (r)--(a.west); \draw[->,orange,very thick] (r)--(b.west);
+\node[nd=teal,right=1cm of a] (ma) {3年オプションの skew}; \node[nd=teal,right=1cm of b] (mb) {1か月 call spread cliquet};
+\draw[->,teal,thick] (ma)--(a); \draw[->,teal,thick] (mb)--(b);
+\node[teal] at (11.4,2) {市場はそれぞれ別の値を求める};
+\end{tikzpicture}
+\caption{1つの $\rho$ に、2つの仕事がある。片方に合わせると、もう片方がずれる。}
+\end{figure}
+
+\begin{trap}{なぜ $\rho$ が forward skew まで決めるのか}
+このモデルでは、株価のショック $\dd Z_t$ は左右対称です。それだけでは偏りは生まれません。
+偏りが生まれる道は1本だけです。
+\begin{center}
+株価が少し下がる $\ \to\ $（$\rho<0$ なので）ボラティリティが上がる $\ \to\ $ 続きの動きが大きくなる $\ \to\ $ 下に大きく落ちうる
+\end{center}
+この道の太さが $\rho\times\omega$ です。$\rho=0$ でも $\omega=0$ でも、偏りは消えます。
+\end{trap}
+
+%==================================================================
+\section{直し方1：ゆっくり消えるショックを足す}\label{sec:two}
+%==================================================================
+
+\begin{goal}
+困りごと1（遠い満期が動かない）を直します。
+\end{goal}
+
+\subsection{2種類のショック}
+
+\begin{equation}
+\frac{\dd\xi_t(T)}{\xi_t(T)}=\omega\Bigl(\underbrace{e^{-k_1(T-t)}\,\dd W^X_t}_{\text{速く消える}}+\theta\,\underbrace{e^{-k_2(T-t)}\,\dd W^Y_t}_{\text{ゆっくり消える}}\Bigr)
+\label{eq:two}
+\end{equation}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[name=A,width=7.6cm,height=4.8cm,xmin=0,xmax=5.2,ymin=.022,ymax=.076,ytick=\empty,xtick={0,1,...,5},xlabel={先の日付（年）},title={\small\bfseries\color{teal} 速いショック（$1/k_1=2$ か月）}]
+\addplot[navy,thick,domain=0:5,samples=80] {.04+.02*(1-exp(-.7*x))};
+\addplot[teal,very thick,dashed,domain=0:5,samples=160] {(.04+.02*(1-exp(-.7*x)))*exp(.55*exp(-6*x))};
+\end{axis}
+\begin{axis}[at={(A.right of south east)},anchor=south west,xshift=.9cm,width=7.6cm,height=4.8cm,xmin=0,xmax=5.2,ymin=.022,ymax=.076,ytick=\empty,xtick={0,1,...,5},xlabel={先の日付（年）},title={\small\bfseries\color{orange} 遅いショック（$1/k_2=4$ 年）}]
+\addplot[navy,thick,domain=0:5,samples=80] {.04+.02*(1-exp(-.7*x))};
+\addplot[orange,very thick,dashed,domain=0:5,samples=80] {(.04+.02*(1-exp(-.7*x)))*exp(.165*exp(-.25*x))};
+\end{axis}
+\end{tikzpicture}
+\caption{実線がショックの前、破線が後。速いショックは左端だけ、遅いショックは曲線全体を動かす。}
+\end{figure}
+
+Bergomi の値は $\omega=2.827$、$\theta=30\%$、$k_1=6$、$k_2=0.25$ です。$\theta$ は「速いショックに対する、遅いショックの大きさ」です。
+2つのショックは無相関とします。
+
+\subsection{満期ごとの vol of vol}
+
+第\ref{sec:trouble1}節と同じように、それぞれのショックを平均します。無相関なので、2乗して足します。
+\begin{equation}
+K_\tau\text{ の vol of vol}=\frac\omega2\sqrt{a_1(\tau)^2+\theta^2a_2(\tau)^2},\qquad a_i(\tau)=\frac{1-e^{-k_i\tau}}{k_i\tau}\quad(i=1,2)
+\end{equation}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=12cm,height=6cm,xmin=0,xmax=63,ymin=0,ymax=135,xtick={1,12,24,36,48,60},xlabel={満期 $\tau$（か月）},ytick={0,40,80,120},yticklabels={0,40\%,80\%,120\%},ylabel={$K_\tau$ の vol of vol},legend pos=north east]
+\addplot[navy,very thick,domain=1:60,samples=120] {141.35*sqrt(((1-exp(-x/2))/(x/2))^2+.09*((1-exp(-x/48))/(x/48))^2)};
+\addplot[teal,thick,dashed,domain=1:60,samples=120] {141.35*(1-exp(-x/2))/(x/2)};
+\addplot[orange,thick,dashdotted,domain=1:60,samples=120] {141.35*.3*(1-exp(-x/48))/(x/48)};
+\addplot[only marks,mark=*,navy,mark size=3pt] coordinates {(1,120)(12,45)(60,25)};
+\legend{2つを合わせたもの,速いショックだけ,遅いショックだけ}
+\end{axis}
+\end{tikzpicture}
+\caption{今度は3つの点をほぼ通る（モデルの値は 119\%、44\%、25\%）。短い満期は速いショック、長い満期は遅いショックが受け持つ。}
+\end{figure}
+
+\begin{trap}{この値はどこから来たのか}
+市場の値段に合わせたのではありません。論文が書かれた2005年には、ボラティリティ自体のオプションの市場が育っていませんでした。
+過去の実際の動きと比べて、\textbf{小さすぎる値にならないように、トレーダーが選んだ}値です。
+\end{trap}
+
+\subsection{計算は難しくならない：覚える数は2つ}
+
+曲線は無限個の点からできています。全部の点を計算機で動かすのは大変そうですが、実は\textbf{2つの数} $X_t,Y_t$ だけで足ります。
+
+理由は、$e^{-k(T-t)}$ という形にあります。過去のショックは、時間がたつと一定の割合で薄まります。だから、過去のショックを1つずつ覚えなくても、合計だけ覚えて、毎月まとめて薄めればよいのです。
+\begin{equation}
+X_{t+\Delta}=e^{-k_1\Delta}X_t+(\text{今月の速いショック}),\qquad
+Y_{t+\Delta}=e^{-k_2\Delta}Y_t+(\text{今月の遅いショック})
+\end{equation}
+
+1か月たつと、$X$ は $e^{-6/12}\approx61\%$ に、$Y$ は $e^{-0.25/12}\approx98\%$ になります。
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+\node[nd=teal] (x) at (0,.75) {$X_t$（速い）}; \node[nd=orange] (y) at (0,-.75) {$Y_t$（遅い）};
+\node[nd,minimum width=5.2cm] (f) at (5,0) {曲線を作る式 \eqref{eq:curve}};
+\node[nd] (c) at (10.6,0) {曲線 $\xi_t(T)$ の全体};
+\draw[->] (x.east)--(f.west); \draw[->] (y.east)--(f.west); \draw[->] (f)--(c);
+\node[nd=teal] (m) at (5,1.7) {今日の曲線 $\xi_0(T)$（市場）}; \draw[->,teal] (m)--(f);
+\end{tikzpicture}
+\caption{2つの数から、曲線の全体が出てくる。}
+\end{figure}
+
+\begin{equation}
+\xi_t(T)=\xi_0(T)\,\exp\Bigl(\omega\,x_t(T)-\frac{\omega^2}{2}\ev{x_t(T)^2}\Bigr),\qquad
+x_t(T)=e^{-k_1(T-t)}X_t+\theta\,e^{-k_2(T-t)}Y_t
+\label{eq:curve}
+\end{equation}
+
+引き算の項 $-\frac{\omega^2}2\ev{x^2}$ は、平均を $\xi_0(T)$ に保つための補正です。指数関数は上に大きく伸びるので、補正しないと平均が上にずれてしまいます。
+
+\begin{keybox}
+速いショックと遅いショックの2つを使えば、vol of vol を短い満期から長い満期まで合わせられる。動かす数は $X,Y$ の2つだけ。
+\end{keybox}
+
+%==================================================================
+\section{直し方2：1か月の中で、偏りを直接作る}\label{sec:fs}
+%==================================================================
+
+\begin{goal}
+困りごと2（$\rho$ の取り合い）を直します。forward skew 専用のつまみを作ります。
+\end{goal}
+
+\subsection{時間を1か月ごとに区切る}
+
+$T_i$ を各月の初めの日とします。区間 $[T_i,T_{i+1}]$ の forward variance を1つの数 $\xi^i_t$ にまとめます。
+\begin{equation}
+\xi^i_t=\frac1\Delta\int_{T_i}^{T_{i+1}}\xi_t(u)\,\dd u\qquad(t\le T_i)
+\end{equation}
+
+$\xi^i_t$ は、前節の2つのショックで動きます。ただし\textbf{その月が始まったら、止まります}。
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+\foreach \i/\h/\c in {0/1.0/teal,1/1.25/orange,2/1.42/teal,3/1.53/teal,4/1.6/teal}{
+ \fill[\c!18] (\i*2.1,0) rectangle +(2.1,\h); \draw[\c,very thick] (\i*2.1,\h)--+(2.1,0);}
+\draw[->] (0,0)--(11,0);
+\foreach \i/\l in {0/T_{i-1},1/T_i,2/T_{i+1},3/T_{i+2},4/T_{i+3}} \draw (\i*2.1,.08)--(\i*2.1,-.08) node[below] {$\l$};
+\node[orange,align=center] at (3.15,.6) {今月：分散は\\$\xi^i$ に固定};
+\foreach \i/\h in {2/1.42,3/1.53,4/1.6} \draw[<->,teal,thick] (\i*2.1+1.05,\h-.25)--(\i*2.1+1.05,\h+.3);
+\node[teal] at (7.4,.6) {来月以降：まだ動く};
+\draw[->,orange,thick] (3.15,-.75)--(3.15,-1.2);
+\node[orange,anchor=north] at (4.2,-1.2) {分散の大きさは決まった。しかし\textbf{株価がどう動くかは、まだ自由}};
+\end{tikzpicture}
+\caption{1か月の区切り。固定されたのは分散だけなので、分布の「偏り」を自由に選べる。}
+\end{figure}
+
+ここが新しい発想です。1ファクターモデルでは、株価の動き方は $\sqrt{\xi_t(t)}\,\dd Z_t$ と決め切っていたので、自由がありませんでした。
+
+\subsection{自由を使って、偏りを入れる}
+
+1か月の中で、ボラティリティを\textbf{株価自身の関数}にします。
+\begin{equation}
+\frac{\dd S_t}{S_t}=\sigma_0\left(\frac{S_t}{S_{T_i}}\right)^{1-\beta}\dd Z_t
+\label{eq:cev}
+\end{equation}
+
+$S_{T_i}$ は月初の株価です。$\beta>1$ なら、株価が月初より下がるとボラティリティが上がります。$\sigma_0=18.9\%$、$\beta=6.2$ なら、次のようになります。
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+月初からの株価 & $-10\%$ & $-5\%$ & $0\%$ & $+5\%$\\
+\midrule
+ボラティリティ & 32.8\% & 24.7\% & 18.9\% & 14.6\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+下がるほど荒れるので、「大きく落ちる」分布になります。つまり、スマイルが右下がりになります。
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[name=A,width=7.2cm,height=5.6cm,xmin=89,xmax=111,ymin=0,ymax=54,xtick={90,100,110},xlabel={$S/S_{T_i}$（\%）},ytick={0,20,40},yticklabels={0,20\%,40\%},title={\small\bfseries 月の中のボラティリティ}]
+\addplot[teal,very thick,domain=90:110,samples=50] {28.3*(x/100)^(-3.502)};
+\addplot[orange,very thick,dashed,domain=90:110,samples=50] {18.86*(x/100)^(-5.234)};
+\end{axis}
+\begin{axis}[at={(A.right of south east)},anchor=south west,xshift=1.5cm,width=7.2cm,height=5.6cm,xmin=91,xmax=109,ymin=0,ymax=54,xtick={95,100,105},xlabel={$K/S_{T_i}$（\%）},ytick={0,20,40},yticklabels={0,20\%,40\%},title={\small\bfseries 月初に見える1か月スマイル}]
+\addplot[teal,very thick] coordinates {(92,32.77)(94,31.61)(96,30.49)(98,29.42)(100,28.41)(102,27.43)(104,26.49)(106,25.60)(108,24.73)};
+\addplot[orange,very thick,dashed] coordinates {(92,23.40)(94,22.18)(96,21.04)(98,19.95)(100,18.93)(102,17.96)(104,17.04)(106,16.17)(108,15.35)};
+\node[teal,font=\small] at (axis cs:100,36) {分散が大きい月（VS vol 30\%）};
+\node[orange,font=\small] at (axis cs:100,10) {分散が小さい月（VS vol 20\%）};
+\end{axis}
+\end{tikzpicture}
+\caption{どちらの月でも、95--105\% skew が 5\% になるように $\sigma_0,\beta$ を選んだ。高さが違っても、傾きをそろえられる。}
+\end{figure}
+
+2つのつまみの役割は、はっきり分かれています。
+\begin{itemize}
+\item $\sigma_0$：\textbf{高さ}。その月の分散が、ちょうど $\xi^i$ になるように決める。
+\item $\beta$：\textbf{傾き}。1か月の skew が、選んだ値（たとえば 5\%）になるように決める。
+\end{itemize}
+
+目安の式は次の通りです。右辺の「半分」は、スマイルが「いまの株価から $K$ までの、平均のボラティリティ」に近いからです。
+\begin{equation}
+\slope\approx\frac{(1-\beta)\,\sigma_0}{2}
+\end{equation}
+VS vol 20\% の例では、$(1-6.23)\times0.189/2\approx-0.49$ となり、狙った傾き $-0.5$ とほぼ合います。
+
+\subsection{なぜ $\rho$ と切り離せたのか}
+
+式\eqref{eq:cev}に入っているのは、\textbf{月初からの比} $S_t/S_{T_i}$ だけです。毎月、比は1から始まり直します。
+だから1か月のリターンの分布は、その月の $\xi^i$ だけで決まり、株価の水準や、株価と曲線の相関には関係しません。
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+\foreach \i in {0,1,2} {\fill[teal!10] (\i*4+.1,0) rectangle (\i*4+3.9,1.5); \draw[teal] (\i*4+.1,0) rectangle (\i*4+3.9,1.5);}
+\foreach \i/\l in {0/1か月目,1/2か月目,2/3か月目} {\node at (\i*4+2,1.15) {\l}; \node[teal] at (\i*4+2,.5) {月の中：$\beta$ が決める};}
+\draw[->,orange,very thick] (2,1.6) to[bend left=28] (5.9,1.6);
+\draw[->,orange,very thick] (2,1.6) to[bend left=38] (9.9,1.6);
+\node[orange] at (6,3.55) {月をまたぐ：$\rho_{SX},\rho_{SY}$ が決める};
+\end{tikzpicture}
+\caption{偏りの生まれる場所を2つに分けた。月の中は $\beta$、月と月の間は相関。}
+\label{fig:split}
+\end{figure}
+
+相関 $\rho_{SX},\rho_{SY}$ は、株価のショックと速い・遅いショックの相関です。
+\[
+\dd Z_t\,\dd W^X_t=\rho_{SX}\,\dd t,\qquad \dd Z_t\,\dd W^Y_t=\rho_{SY}\,\dd t
+\]
+今月の株価が下がると、\textbf{来月以降の} $\xi^i$ が上がります。今月の $\xi^i$ はもう止まっているので、今月には効きません。
+
+\begin{keybox}
+月の中の偏りは $\beta$、月をまたぐ関係は相関。\textbf{場所を分けたので、別々に選べる}。
+\end{keybox}
+
+%==================================================================
+\section{長い満期の skew：2つの偏りの合計}\label{sec:term}
+%==================================================================
+
+\begin{goal}
+相関のつまみ $\rho_{SX},\rho_{SY}$ が、実際に何を決めるのかを確かめます。答えは「長い満期のオプションの skew」です。
+\end{goal}
+
+\subsection{まず2か月で}
+
+偏りは、リターンの3乗の平均で測ります。2か月のリターンの合計を3乗します。
+\[
+\ev{(r_1+r_2)^3}=\ev{r_1^3}+\ev{r_2^3}+3\ev{r_1^2r_2}+3\ev{r_1r_2^2}
+\]
+
+\begin{itemize}
+\item $\ev{r_1^3},\ \ev{r_2^3}$：それぞれの月の\textbf{中}の偏り。$\beta$ が決めたもの。
+\item $\ev{r_1^2r_2}=0$：1か月目の結果を知っていても、2か月目の平均は0だから。
+\item $\ev{r_1r_2^2}$：1か月目に下がり（$r_1<0$）、2か月目に荒れる（$r_2^2$ が大きい）と、マイナスになる。\textbf{月をまたぐ}偏り。相関が決めたもの。
+\end{itemize}
+
+\subsection{$N$ か月でも同じ}
+
+\begin{equation}
+\bigev{\Bigl(\sum_{i}r_i\Bigr)^3}=\sum_i\ev{r_i^3}+3\sum_{j>i}\ev{r_i\,r_j^2}
+\end{equation}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[scale=.62,every node/.style={font=\small}]
+\foreach \i in {0,...,6}\foreach \j in {0,...,6}{
+ \pgfmathtruncatemacro{\diff}{\j-\i}
+ \ifnum\diff=0 \fill[teal] (\i,\j) rectangle +(1,1);\fi
+ \ifnum\diff>0 \pgfmathsetmacro{\op}{85*exp(-.42*(\diff-1))}\fill[orange!\op!white] (\i,\j) rectangle +(1,1);\fi
+ \draw[gray!50] (\i,\j) rectangle +(1,1);}
+\draw[->] (0,-.15)--(7.5,-.15); \draw[->] (-.15,0)--(-.15,7.5);
+\node at (3.5,-.8) {$i$：株価が動く月}; \node[rotate=90] at (-.8,3.5) {$j$：荒れる月};
+\node[orange,anchor=west,align=left] at (8,6) {$\ev{r_i\,r_j^2}$：月をまたぐ偏り\\時間が離れるほど薄い（ショックが消えるから）};
+\node[teal,anchor=west,align=left] at (8,3.7) {$\ev{r_i^3}$：月の中の偏り\\マスは $N$ 個だけ};
+\node[gray,anchor=west,align=left] at (8,1.4) {対角線の下は0};
+\end{tikzpicture}
+\caption{3乗の中身を、マス目で数える。緑が $\beta$ の担当、オレンジが相関の担当。}
+\end{figure}
+
+\subsection{満期ごとの skew}
+
+傾きに直すと、次の式になります（$\omega$ と1か月の skew について1次の近似、水平な曲線）。
+\begin{equation}
+\text{Skew}_{N\Delta}=\underbrace{\frac{\text{Skew}_\Delta}{N}}_{\text{月の中（}\beta\text{）}}
++\underbrace{\frac\omega2\bigl[\rho_{SX}\,\zeta_1+\theta\rho_{SY}\,\zeta_2\bigr]}_{\text{月をまたぐ（相関）}},\qquad
+\zeta_i=\frac{1-e^{-k_i\Delta}}{k_i\Delta}\sum_{n=1}^{N-1}\frac{N-n}{N^2}e^{-(n-1)k_i\Delta}
+\label{eq:term}
+\end{equation}
+
+$\zeta_i$ は難しく見えますが、\textbf{オレンジのマスを、薄さを付けて数えただけ}です。$N-n$ は「$n$ か月離れたマスの数」、$e^{-(n-1)k_i\Delta}$ は「薄さ」です。
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[declare function={zt(\x,\n)=((\n-1)-\n*exp(-\x)+exp(-\n*\x))/(\x*(1-exp(-\x))*\n^2);
+ co(\n)=14.135*(.7*zt(.5,\n)+.1071*zt(.0208333,\n));}]
+\begin{axis}[width=12.5cm,height=6.4cm,xmin=0,xmax=62,ymin=0,ymax=5.6,xtick={1,12,24,36,48,60},xlabel={満期（か月）},ytick={0,1,...,5},yticklabels={0,1\%,2\%,3\%,4\%,5\%},ylabel={95--105\% skew}]
+\addplot[navy,very thick,domain=1:60,samples=60] {5/x+co(x)};
+\addplot[teal,thick,dashed,domain=1:60,samples=60] {5/x};
+\addplot[orange,thick,dashdotted,domain=1:60,samples=60] {co(x)};
+\legend{合計,月の中の偏り（$\beta$）,月をまたぐ偏り（相関）}
+\addplot[only marks,mark=*,navy,mark size=2.6pt] coordinates {(36,1.233)};
+\node[font=\small,anchor=south west] at (axis cs:36,1.3) {3年：1.23\%};
+\end{axis}
+\end{tikzpicture}
+\caption{$\rho_{SX}=-70\%$、$\rho_{SY}=-35.7\%$、1か月の skew 5\% の場合。短い満期は $\beta$、長い満期は相関が受け持つ。}
+\end{figure}
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+満期 & 1か月 & 3か月 & 1年 & 3年\\
+\midrule
+月の中の偏り（$\beta$） & 5.00\% & 1.67\% & 0.42\% & 0.14\%\\
+月をまたぐ偏り（相関） & 0\% & 2.75\% & 1.94\% & 1.09\%\\
+\textbf{合計} & \textbf{5.00\%} & \textbf{4.42\%} & \textbf{2.36\%} & \textbf{1.23\%}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+3年では、合計 1.23\% のうち 1.09\% が相関から来ています。だから、\textbf{3年オプションの skew を見れば、相関を決められます}。
+論文の正確な計算では 1.25\% で、この近似とよく合います。
+
+\begin{trap}{なぜ $1/N$ で減るのか}
+独立な月を $N$ 個足すと、偏りはならされて、skewness は $1/\sqrt N$ になります。さらに、傾きは $s/(6\sqrt T)$ なので、$\sqrt T$ でもう一度 $1/\sqrt N$ が付きます。合わせて $1/N$ です。
+\end{trap}
+
+\begin{keybox}
+$\beta$ は短い満期の skew、相関は長い満期の skew を決める。市場の2つの値段に、\textbf{同時に}合わせられる。
+\end{keybox}
+
+%==================================================================
+\section{値段はどうなるのか}\label{sec:price}
+%==================================================================
+
+\subsection{商品によって、効く効果が違う}
+
+満期3年、月ごとのリターン $r_i$ を使う3つの商品を比べます。
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+商品 & もらう額 & たとえると\\
+\midrule
+リバース・クリケ & $\bigl(50\%+\sum_i\min(r_i,0)\bigr)^+$ & 下がった月の分だけ減点\\
+ナポレオン（毎年） & $\bigl(8\%+\min_i r_i\bigr)^+$ & その年の最悪の1か月だけ減点\\
+アキュムレーター & $\bigl(\sum_i\min(\max(r_i,-1\%),1\%)\bigr)^+$ & 上がった月と下がった月の数の差\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=15.6cm,height=6.2cm,ybar,legend image code/.code={\fill[#1,draw=none] (0cm,-.08cm) rectangle (.3cm,.12cm);},bar width=21pt,ymin=0,ymax=6.6,enlarge x limits=.22,symbolic x coords={リバース・クリケ,ナポレオン,アキュムレーター},xtick=data,ytick=\empty,axis y line=none,axis x line*=bottom,
+nodes near coords={\pgfmathprintnumber[fixed,fixed zerofill,precision=2]{\pgfplotspointmeta}},every node near coord/.append style={font=\footnotesize},legend style={at={(.5,1.14)},anchor=north,legend columns=4,/tikz/every even column/.append style={column sep=8pt}}]
+\addplot[fill=gray!45,draw=none] coordinates {(リバース・クリケ,.25)(ナポレオン,2.10)(アキュムレーター,1.90)};
+\addplot[fill=teal,draw=none] coordinates {(リバース・クリケ,.56)(ナポレオン,2.13)(アキュムレーター,4.32)};
+\addplot[fill=orange,draw=none] coordinates {(リバース・クリケ,2.92)(ナポレオン,4.71)(アキュムレーター,1.90)};
+\addplot[fill=navy,draw=none] coordinates {(リバース・クリケ,3.81)(ナポレオン,4.45)(アキュムレーター,5.06)};
+\legend{Black--Scholes,forward skew だけ,vol of vol だけ,両方}
+\end{axis}
+\end{tikzpicture}
+\caption{値段（\%）。論文の Table A の値。}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{リバース・クリケ}：vol of vol だけで 0.25\% $\to$ 2.92\%。第\ref{sec:effects}節の「床があるから得をする」がそのまま出ています。
+\item \textbf{ナポレオン}：これも vol of vol が主役です。ボラティリティが下がれば得、上がっても床で止まります。
+\item \textbf{アキュムレーター}：forward skew だけで 1.90\% $\to$ 4.32\%。vol of vol だけでは 1.90\% のまま動きません。「上がった回数」には、荒れ具合が関係しないからです。
+\end{itemize}
+
+どれか1つの効果を間違えると、必ずどれかの商品の値段を間違えます。これが「3つとも正しく決めたい」理由です。
+
+\subsection{本当に切り離せたかのテスト}
+
+相関だけを半分にします（$\rho_{SX}$ は $-70\%\to-35\%$、$\rho_{SY}$ は $-35.7\%\to-18\%$）。他は何も変えません。
+
+\begin{center}
+\begin{tabular}{lccl}
+\toprule
+ & 元の値 & 相関を半分 & \\
+\midrule
+1か月 ATM cliquet（ボラティリティ表示） & 20\% & 20\% & \textcolor{teal}{変わらない}\\
+1か月 call spread cliquet & 191.6\% & 191.6\% & \textcolor{teal}{変わらない}\\
+\midrule
+3年の 95--105\% skew & 1.25\% & 0.75\% & \textcolor{orange}{下がる}\\
+リバース・クリケ & 3.81\% & 3.10\% & \textcolor{orange}{下がる}\\
+ナポレオン & 4.45\% & 4.01\% & \textcolor{orange}{下がる}\\
+アキュムレーター & 5.06\% & 5.04\% & ほぼ同じ\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+cliquet は「1か月ごとに始まり直すオプションを、並べたもの」です。月の中だけを見る商品なので、相関を変えても値段は動きません。
+\textbf{これが、切り離せた証拠です。}1ファクターモデルなら、$\rho$ を半分にすると forward skew も半分になり、call spread cliquet の値段も変わってしまいます。
+
+リバース・クリケが安くなる理由は、図\ref{fig:tree}の木で見た通りです。株価とボラティリティが逆に動く度合いが弱くなると、値段は下がります。
+
+%==================================================================
+\section{まとめ}\label{sec:sum}
+%==================================================================
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[every node/.style={font=\small},node distance=.45cm]
+\node[nd=teal,minimum width=3.4cm] (p0) {$\xi_0(T)$};
+\node[nd=orange,minimum width=3.4cm,below=of p0] (p1) {$\omega,\theta,k_1,k_2$};
+\node[nd=orange,minimum width=3.4cm,below=of p1] (p2) {$\sigma_0,\beta$};
+\node[nd=orange,minimum width=3.4cm,below=of p2] (p3) {$\rho_{SX},\rho_{SY}$};
+\foreach \i/\t in {0/今日の曲線,1/vol of vol,2/forward skew,3/長い満期の skew} \node[nd,minimum width=3.9cm,right=1cm of p\i] (e\i) {\t};
+\foreach \i/\t in {0/variance swap から読み取る,1/トレーダーが選ぶ（小さすぎない値に）,2/1か月 call spread cliquet に合わせる,3/長い満期のオプションに合わせる} \node[right=.7cm of e\i,anchor=west] {\t};
+\foreach \i in {0,...,3} \draw[->,thick] (p\i)--(e\i);
+\node[font=\small\bfseries,above=.2cm of p0] {つまみ}; \node[font=\small\bfseries,above=.2cm of e0] {決まるもの};
+\end{tikzpicture}
+\caption{モデルの全部。上から順に決める。下の段を変えても、上の段は壊れない。}
+\end{figure}
+
+\begin{enumerate}
+\item 1ファクターでは、遠い満期が動かず、$\rho$ に2つの仕事があった。
+\item \textbf{ゆっくり消えるショック}を足して、遠い満期も動くようにした。
+\item \textbf{1か月ごとに区切り、月の中の偏りを $\beta$ で直接作った}。相関は、月をまたぐ関係だけに使えるようになった。
+\item その結果、3つの効果を別々に選べる。どの商品にどの効果が効いているかも、1つずつ確かめられる。
+\end{enumerate}
+
+\paragraph{残っている問題}
+\begin{itemize}
+\item \textbf{区切り $\Delta$ の長さ。}月次リターンの商品なら1か月が自然です。日次リターンで決まる商品（実現分散のオプションなど）には、自然な長さがありません。
+\item \textbf{vol of vol の大きさ。}モデルは効果を分けてくれますが、どの大きさが正しいかは教えてくれません。
+\end{itemize}
+
+\newpage
+\appendix
+%==================================================================
+\section{1ファクターの forward skew が $\rho\omega/4$ になる理由}\label{app:A}
+%==================================================================
+
+将来の時点 $t$ から $u$ までのリターンを、平均的な動き（ドリフト）を除いて
+\[
+r_{t,u}=\int_t^u\sigma_v\,\dd Z_v,\qquad \sigma_v^2=\xi_v(v),\qquad t\le u\le t+\Delta
+\]
+とします。定数のドリフトは分布を横にずらすだけなので、除いても偏りは変わりません。
+対数リターンに出る $-\frac12\int\sigma_v^2\,\dd v$ も、$\omega$ について1次では偏りに効きません。
+
+\paragraph{Step 1：3乗を、「リターン×分散」に直す}
+伊藤の公式から
+\[
+\dd(r_{t,u}^3)=3r_{t,u}^2\,\sigma_u\,\dd Z_u+3r_{t,u}\,\sigma_u^2\,\dd u .
+\]
+平均を取ると、$\dd Z_u$ の項は0になります。
+\begin{equation}
+\ev{r_{t,t+\Delta}^3}_t=3\int_t^{t+\Delta}\ev{r_{t,u}\,\sigma_u^2}_t\,\dd u
+\end{equation}
+\textbf{「ここまで下がったとき、いま荒れているか」だけが偏りを作る}、と読めます。
+
+\paragraph{Step 2：その積を計算する}
+$\Delta$ は短く、曲線は水平とします。$\omega$ について1次で
+\[
+r_{t,u}\approx\sigma_t\int_t^u\dd Z_v,\qquad
+\sigma_u^2\approx\sigma_t^2\Bigl(1+\omega\int_t^u\dd W_v\Bigr).
+\]
+$\dd Z_v\,\dd W_v=\rho\,\dd v$ なので
+\[
+\ev{r_{t,u}\,\sigma_u^2}_t\approx\rho\,\omega\,\sigma_t^3\,(u-t).
+\]
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=9cm,height=4.8cm,xmin=0,xmax=1.15,ymin=0,ymax=1.15,xtick={0,1},xticklabels={$t$,$t+\Delta$},ytick=\empty,xlabel={$u$}]
+\addplot[fill=orange!18,draw=none] coordinates {(0,0)(1,1)(1,0)} \closedcycle;
+\addplot[orange,very thick] coordinates {(0,0)(1,1)};
+\node[orange,font=\small] at (axis cs:.67,.28) {面積 $\Delta^2/2$}; \node[orange,font=\small,anchor=east] at (axis cs:.6,.75) {傾き $\rho\,\omega\,\sigma_t^3$};
+\end{axis}
+\end{tikzpicture}
+\caption{$\ev{r_{t,u}\sigma_u^2}_t$ の大きさ。時間に比例して大きくなるので、積分は三角形の面積になる。}
+\end{figure}
+
+\paragraph{Step 3：skewness と傾きに直す}
+\[
+\ev{r_{t,t+\Delta}^3}_t\approx\frac32\,\rho\,\omega\,\sigma_t^3\,\Delta^2,\qquad
+s=\frac{\ev{r_{t,t+\Delta}^3}_t}{(\sigma_t^2\Delta)^{3/2}}\approx\frac32\,\rho\,\omega\sqrt\Delta,\qquad
+\slope\approx\frac{s}{6\sqrt\Delta}=\frac{\rho\,\omega}4 .
+\]
+$t$ も $\sigma_t$ も消えたので、将来のどの時点で見ても同じ値です。
+
+%==================================================================
+\section{偏りがスマイルの傾きになる理由}\label{app:B}
+%==================================================================
+
+期間を $\Delta$、フォワード価格を $F$ とします。
+標準化したリターン $z=r/(\sigma\sqrt\Delta)$ の分布が、正規分布 $\varphi(z)$ から少しだけ偏っているとします。
+\[
+p(z)=\varphi(z)\Bigl[1+\frac s6(z^3-3z)\Bigr]
+\]
+角かっこの形は、「平均0、分散1を変えずに、$\ev{z^3}=s$ にする」ように選んだものです。
+
+行使価格を $K=F(1+\sigma\sqrt\Delta\,y)$ と書き、コールの値段 $C$ の変化を2通りに計算します。
+
+\paragraph{分布の側から}
+$(z^3-3z)\varphi=-\varphi'''$ を使い、部分積分を2回します。
+\[
+\frac{\delta C}{F\sigma\sqrt\Delta}=\frac s6\int_y^\infty(z-y)(z^3-3z)\varphi(z)\,\dd z=\frac s6\,y\,\varphi(y)
+\]
+
+\paragraph{スマイルの側から}
+ボラティリティが $\delta\hs_K$ 動くと、値段は $F\sqrt\Delta\,\varphi(y)\,\delta\hs_K$ 動きます（ベガ）。
+\[
+\frac{\delta C}{F\sigma\sqrt\Delta}=\frac{\delta\hs_K}\sigma\,\varphi(y)
+\]
+
+\paragraph{等しいとおく}
+$\varphi(y)$ が消えます。$y\approx\ln(K/F)/(\sigma\sqrt\Delta)$ を入れると、$\sigma$ も傾きから消えます。
+\[
+\hs_K\approx\sigma+\frac{s}{6\sqrt\Delta}\ln\frac KF
+\qquad\Longrightarrow\qquad \slope\approx\frac s{6\sqrt\Delta}
+\]
+
+\noindent この式は $s$ が小さいときの近似です。1か月の 95--105\% skew が 5\% のとき、この式では $s\approx-0.87$ ですが、
+式\eqref{eq:cev}の数値計算では約 $-1.4$ です。向きと大きさの感覚をつかむために使ってください。
+
+%==================================================================
+\section{記号の一覧}\label{app:sym}
+%==================================================================
+\begin{center}\small
+\begin{tabular}{lp{10.8cm}}
+\toprule
+記号 & 意味\\
+\midrule
+$S_t$ & 時点 $t$ の株価\\
+$r_t,\ r_i,\ r_{t,u}$ & 期間 $[t-1,t]$ のリターン、区間 $i$ のリターン、$t$ から $u$ までのリターン\\
+$\sigma_t$ & 時点 $t$ のボラティリティ（年率）\\
+$\ev{\cdot},\ \ev{\cdot}_t$ & 平均、時点 $t$ までの情報を知った上での平均\\
+$z_t$ & 標準化した乱数（平均0、分散1）\\
+$s$ & skewness $\ev{z^3}$\\
+$\hs_K$ & 行使価格 $K$ のインプライド・ボラティリティ\\
+$K_\tau$ & 満期 $\tau$ の variance swap のボラティリティ（VS vol）。行使価格 $K$ とは別のもの\\
+$\xi_t(T)$ & forward variance：時点 $t$ で予想した、日付 $T$ の分散\\
+$\xi^i_t$ & 区間 $[T_i,T_{i+1}]$ の forward variance\\
+$\Delta$ & 区切りの長さ（1か月 $=1/12$ 年）\\
+$\omega,\ k,\ \rho$ & 1ファクターの、ショックの大きさ、消える速さ、株価との相関\\
+$k_1,\ k_2,\ \theta$ & 2ファクターの、速いショックと遅いショックの消える速さ、遅いショックの相対的な大きさ\\
+$X_t,\ Y_t$ & 薄まりながらたまった、速い・遅いショックの合計\\
+$\sigma_0,\ \beta$ & 1か月の中のボラティリティの、高さと傾き\\
+$\rho_{SX},\ \rho_{SY}$ & 株価のショックと、速い・遅いショックの相関\\
+$\zeta_1,\ \zeta_2$ & 月をまたぐ偏りのマスを、薄さを付けて数えたもの\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%==================================================================
+\section{スライドとの対応}\label{app:map}
+%==================================================================
+\begin{center}\small
+\begin{tabular}{cll}
+\toprule
+スライド & 題 & この文書\\
+\midrule
+2 & Last time: one curve, one shock & 第\ref{sec:curve}節、第\ref{sec:one}節\\
+3 & Three effects, set separately & 第\ref{sec:all}節、第\ref{sec:effects}節、第\ref{sec:trouble2}節\\
+4 & One factor is not enough & 第\ref{sec:trouble1}節\\
+5--7 & Add a slow factor ほか & 第\ref{sec:two}節\\
+8--10 & Make room for a forward skew ほか & 第\ref{sec:fs}節\\
+11--12 & Where long-maturity skew comes from ほか & 第\ref{sec:term}節\\
+13--14 & Which product feels which effect ほか & 第\ref{sec:price}節\\
+15--16 & The whole model on one page ほか & 第\ref{sec:sum}節\\
+17--18 & Why $\rho$ sets two effects ほか & \ref{app:A}\\
+19 & From skewness to the smile & \ref{app:B}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{出典}
+L.~Bergomi, ``Smile dynamics II'', \emph{Risk}, October 2005. 商品の値段と、相関を半分にした結果は、この論文の Table A、Table B と本文の値です。
+その他の図と数値は、本文の式から計算しました。
+\end{document}
